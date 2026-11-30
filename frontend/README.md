@@ -1,15 +1,31 @@
-# Mendadak Outdoor E-Commerce
+# Frontend Mendadak Outdoor
 
-Platform e-commerce perlengkapan mendaki, kemping, dan petualangan outdoor berbasis Next.js dan Express.js.
+Frontend menggunakan Next.js App Router, React, TypeScript, dan Tailwind CSS.
 
-## 🛠️ Stack Teknologi
-- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS
-- **Backend:** Node.js, Express.js, Prisma ORM, PostgreSQL
-- **State Management & Storage:** React Hooks, LocalStorage
+## Menjalankan secara lokal
 
-## 🚀 Cara Menjalankan Project
+1. Pastikan backend sudah berjalan pada `http://localhost:5000`.
+2. Buat file `.env.local` di folder `frontend`:
 
-### 1. Menjalankan Backend & Database
-1. Masuk ke folder `backend`:
-   ```bash
-   cd backend
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:5000
+   ```
+
+3. Install dependency dan jalankan:
+
+   ```powershell
+   npm ci
+   npm run dev
+   ```
+
+4. Buka `http://localhost:3000`.
+
+## Pemeriksaan production
+
+```powershell
+npm ci
+npm run build
+npm start
+```
+
+Untuk deployment, ubah `NEXT_PUBLIC_API_URL` menjadi URL backend production. Origin frontend juga harus ditambahkan ke `ALLOWED_ORIGINS` pada konfigurasi backend.

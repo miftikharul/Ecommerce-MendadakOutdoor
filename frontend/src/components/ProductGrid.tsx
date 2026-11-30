@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 import Toast from "@/components/Toast";
+import type { Product } from "@/types";
+import Image from "next/image";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 interface ProductGridProps {
-  products?: any[];
+  products?: Product[];
   loading?: boolean;
-  paginatedProducts?: any[];
-  sortedProducts?: any[];
+  paginatedProducts?: Product[];
+  sortedProducts?: Product[];
   totalPages?: number;
   currentPage?: number;
   setCurrentPage?: (page: number) => void;
@@ -39,27 +41,34 @@ export default function ProductGrid({
       onShowToast(msg);
       return;
     }
+
     setLocalToast(msg);
     setTimeout(() => setLocalToast(null), 3000);
   };
 
   const displayProducts = paginatedProducts || products || [];
+
   const totalCount = sortedProducts
     ? sortedProducts.length
     : displayProducts.length;
 
-  const getProductImage = (product: any) => {
-    const img = product.image || (product.images && product.images[0]);
+  const getProductImage = (product: Product): string => {
+    const img = product.image || product.images?.[0];
+
     if (!img) return "";
+
     return img.startsWith("http") ? img : `${API_URL}${img}`;
   };
 
-  const handleAddToCart = (product: any, e: React.MouseEvent) => {
+  const handleAddToCart = (
+    product: Product,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) => {
     e.preventDefault();
     e.stopPropagation();
+
     const imageUrl = getProductImage(product);
 
-    // Menggunakan fungsi addToCart dari CartContext yang sudah ada
     addToCart({
       id: product.id,
       name: product.name,
@@ -73,10 +82,15 @@ export default function ProductGrid({
     triggerToast(`🛒 Berhasil memasukkan "${product.name}" ke keranjang!`);
   };
 
-  const handleDirectCheckout = (product: any, e: React.MouseEvent) => {
+  const handleDirectCheckout = (
+    product: Product,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) => {
     e.preventDefault();
     e.stopPropagation();
+
     const imageUrl = getProductImage(product);
+
     const buyNowItem = [
       {
         id: product.id,
@@ -88,14 +102,18 @@ export default function ProductGrid({
         variant: product.variant || "Standard",
       },
     ];
+
     localStorage.setItem("cart", JSON.stringify(buyNowItem));
     router.push("/checkout");
   };
 
-  const handleToggleWishlist = (product: any, e: React.MouseEvent) => {
+  const handleToggleWishlist = (
+    product: Product,
+    e: React.MouseEvent<HTMLButtonElement>,
+  ) => {
     e.preventDefault();
     e.stopPropagation();
-    // Menggunakan toggleWishlist dari WishlistContext agar langsung sinkron dengan halaman /wishlist
+
     toggleWishlist(product);
   };
 
@@ -120,6 +138,7 @@ export default function ProductGrid({
             Pilih perlengkapan terbaik untuk kenyamanan petualanganmu.
           </p>
         </div>
+
         <span className="text-sm bg-[#1e293b] px-3 py-1 rounded-full border border-gray-800 text-gray-300 font-medium">
           Menampilkan {displayProducts.length} dari {totalCount} produk
         </span>
@@ -133,7 +152,7 @@ export default function ProductGrid({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {displayProducts.map((product: any) => {
+          {displayProducts.map((product) => {
             const displayImg = getProductImage(product);
             const isFav = isWishlisted(product.id);
 
@@ -142,7 +161,7 @@ export default function ProductGrid({
                 key={product.id}
                 className="bg-[#1e293b] rounded-xl overflow-hidden shadow-sm hover:shadow-md transition border border-gray-800 flex flex-col relative"
               >
-                {/* Tombol Wishlist Dinamis (Warna merah jika sudah di-wishlist) */}
+                {/* Tombol Wishlist */}
                 <button
                   type="button"
                   onClick={(e) => handleToggleWishlist(product, e)}
@@ -154,16 +173,19 @@ export default function ProductGrid({
                   </span>
                 </button>
 
-                {/* Bagian Gambar (Klik untuk ke Detail) */}
+                {/* Bagian Gambar */}
                 <div
                   onClick={() => router.push(`/product/${product.id}`)}
                   className="h-52 bg-[#0f172a] relative overflow-hidden cursor-pointer"
                 >
                   {displayImg ? (
-                    <img
+                    <Image
                       src={displayImg}
                       alt={product.name}
-                      className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover hover:scale-105 transition duration-300"
                     />
                   ) : (
                     <div className="flex items-center justify-center h-full text-gray-500 text-xs">
@@ -180,6 +202,7 @@ export default function ProductGrid({
                     >
                       {product.name}
                     </h3>
+
                     <p className="text-xs text-gray-400 mt-1 line-clamp-2">
                       {product.description ||
                         "Peralatan outdoor berkualitas tinggi."}
@@ -190,6 +213,7 @@ export default function ProductGrid({
                     <span className="font-extrabold text-orange-400 text-sm">
                       Rp {Number(product.price).toLocaleString("id-ID")}
                     </span>
+
                     <span className="text-xs bg-[#0f172a] text-gray-300 px-2.5 py-1 rounded-md font-medium border border-gray-800">
                       Stok: {product.stock ?? "10"}
                     </span>
@@ -204,6 +228,7 @@ export default function ProductGrid({
                     >
                       🛒 +Keranjang
                     </button>
+
                     <button
                       type="button"
                       onClick={(e) => handleDirectCheckout(product, e)}

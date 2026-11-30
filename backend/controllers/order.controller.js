@@ -183,69 +183,105 @@ const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ error: 'Status pesanan tidak valid.' });
     }
 
-    const existingOrder = await prisma.order.findUnique({
-      where: { id },
-      include: { items: true }
-    });
-
-    if (!existingOrder) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
-
-    if (status === 'PAID' && !existingOrder.stockDeducted) {
-      for (const item of existingOrder.items) {
-        const product = await prisma.product.findUnique({ where: { id: item.productId } });
-        if (!product || product.stock < item.quantity) {
-          return res.status(400).json({
-            error: `Stok produk ${item.productName || product?.name || item.productId} tidak mencukupi.`
-          });
-        }
-      }
-    }
-
     const updatedOrder = await prisma.$transaction(async (tx) => {
+      const existingOrder = await tx.order.findUnique({
+        where: { id },
+        include: { items: true }
+      });
+
+      if (!existingOrder) {
+        const notFound = new Error('Pesanan tidak ditemukan.');
+        notFound.code = 'ORDER_NOT_FOUND';
+        throw notFound;
+      }
+
       let nextStockDeducted = existingOrder.stockDeducted;
 
+      // Aggregate repeated product lines so stock is checked against the total quantity.
+      const quantitiesByProduct = new Map();
+      for (const item of existingOrder.items) {
+        quantitiesByProduct.set(
+          item.productId,
+          (quantitiesByProduct.get(item.productId) || 0) + item.quantity
+        );
+      }
+
       if (status === 'PAID' && !existingOrder.stockDeducted) {
-        for (const item of existingOrder.items) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { decrement: item.quantity } }
+        // Claim the stock transition once. This prevents two concurrent admin requests
+        // from deducting the same order more than once.
+        const claim = await tx.order.updateMany({
+          where: { id, stockDeducted: false },
+          data: { stockDeducted: true }
+        });
+        if (claim.count !== 1) {
+          const conflict = new Error('Stok pesanan sudah diproses. Muat ulang data pesanan.');
+          conflict.code = 'STOCK_TRANSITION_CONFLICT';
+          throw conflict;
+        }
+
+        for (const [productId, quantity] of quantitiesByProduct) {
+          const deduction = await tx.product.updateMany({
+            where: { id: productId, stock: { gte: quantity } },
+            data: { stock: { decrement: quantity } }
           });
+          if (deduction.count !== 1) {
+            const insufficient = new Error(`Stok produk tidak mencukupi untuk pesanan ini (${productId}).`);
+            insufficient.code = 'INSUFFICIENT_STOCK';
+            throw insufficient;
+          }
         }
         nextStockDeducted = true;
       }
 
       if (status === 'CANCELLED' && existingOrder.stockDeducted) {
-        for (const item of existingOrder.items) {
+        const claim = await tx.order.updateMany({
+          where: { id, stockDeducted: true },
+          data: { stockDeducted: false }
+        });
+        if (claim.count !== 1) {
+          const conflict = new Error('Pengembalian stok pesanan sudah diproses. Muat ulang data pesanan.');
+          conflict.code = 'STOCK_TRANSITION_CONFLICT';
+          throw conflict;
+        }
+
+        for (const [productId, quantity] of quantitiesByProduct) {
           await tx.product.update({
-            where: { id: item.productId },
-            data: { stock: { increment: item.quantity } }
+            where: { id: productId },
+            data: { stock: { increment: quantity } }
           });
         }
         nextStockDeducted = false;
       }
 
-      const updatePayload = {};
+      const updatePayload = { stockDeducted: nextStockDeducted };
       if (status) updatePayload.status = status;
-      updatePayload.stockDeducted = nextStockDeducted;
 
       if (trackingNumber !== undefined && trackingNumber !== null) {
         const trimmedTracking = String(trackingNumber).trim();
-        if (trimmedTracking !== '') {
-          updatePayload.trackingNumber = trimmedTracking;
-        }
+        if (trimmedTracking !== '') updatePayload.trackingNumber = trimmedTracking;
       }
 
-      return await tx.order.update({
+      return tx.order.update({
         where: { id },
         data: updatePayload,
         include: { items: true }
       });
     });
 
-    res.json({ message: 'Status dan resi pesanan berhasil diperbarui!', order: updatedOrder });
+    return res.json({ message: 'Status dan resi pesanan berhasil diperbarui!', order: updatedOrder });
   } catch (error) {
+    if (error.code === 'ORDER_NOT_FOUND') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (error.code === 'INSUFFICIENT_STOCK') {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.code === 'STOCK_TRANSITION_CONFLICT') {
+      return res.status(409).json({ error: error.message });
+    }
+
     console.error('Update status error:', error);
-    res.status(500).json({ error: 'Gagal memperbarui status.' });
+    return res.status(500).json({ error: 'Gagal memperbarui status.' });
   }
 };
 

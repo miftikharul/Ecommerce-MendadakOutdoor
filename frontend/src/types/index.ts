@@ -2,14 +2,15 @@ export interface Product {
   id: string | number;
   name: string;
   slug?: string;
-  description?: string;
+  description?: string | null;
   price: number;
-  stock?: number;
-  weight?: number;
-  brand?: string;
-  variant?: string;
-  images?: string[];
-  image?: string;
+  stock?: number | null;
+  weight?: number | null;
+  brand?: string | null;
+  variant?: string | null;
+  images?: string[] | null;
+  image?: string | null;
+  category?: string | { name?: string } | null;
   createdAt?: string;
 }
 

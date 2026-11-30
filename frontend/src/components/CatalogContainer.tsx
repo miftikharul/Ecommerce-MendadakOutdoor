@@ -3,45 +3,62 @@
 import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import ProductGrid from "@/components/ProductGrid";
-import Toast from "@/components/Toast";
+import type { Product } from "@/types";
 
 interface CategoryItem {
-  id: string;
+  id: string | number;
   name: string;
+}
+
+interface CatalogProduct {
+  id: string | number;
+  name: string;
+  description?: string | null;
+  price: number;
+  createdAt?: string | null;
+  category?: string | { name?: string | null } | null;
+  brand?: string | { name?: string | null } | null;
+}
+
+function isCategoryItem(value: unknown): value is CategoryItem {
+  if (typeof value !== "object" || value === null) return false;
+
+  const category = value as Record<string, unknown>;
+
+  return (
+    (typeof category.id === "string" || typeof category.id === "number") &&
+    typeof category.name === "string"
+  );
 }
 
 export default function CatalogContainer({
   initialProducts,
 }: {
-  initialProducts: any[];
+  initialProducts: CatalogProduct[];
 }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
-  const [selectedBrand, setSelectedBrand] = useState<string>("Semua");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [priceRange, setPriceRange] = useState<string>("semua");
   const [sortBy, setSortBy] = useState<string>("terbaru");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [apiCategories, setApiCategories] = useState<CategoryItem[]>([]);
+
   const itemsPerPage = 8;
-
-  // State untuk Toast Notifikasi
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000); // Hilang otomatis dalam 3 detik
-  };
 
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         const baseUrl =
           process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
         const res = await fetch(`${baseUrl}/api/categories`);
+
         if (!res.ok) return;
-        const data = await res.json();
+
+        const data: unknown = await res.json();
+
         if (Array.isArray(data)) {
-          setApiCategories(data);
+          setApiCategories(data.filter(isCategoryItem));
         }
       } catch (err) {
         console.error("Gagal memuat kategori:", err);
@@ -51,98 +68,124 @@ export default function CatalogContainer({
     fetchCategories();
   }, []);
 
-  const getProductCategoryName = (p: any): string => {
-    if (typeof p.category === "string" && p.category.trim() !== "") {
-      return p.category.trim();
+  const getProductCategoryName = (product: CatalogProduct): string => {
+    if (
+      typeof product.category === "string" &&
+      product.category.trim() !== ""
+    ) {
+      return product.category.trim();
     }
-    if (p.category?.name && String(p.category.name).trim() !== "") {
-      return String(p.category.name).trim();
+
+    if (
+      product.category &&
+      typeof product.category === "object" &&
+      product.category.name?.trim()
+    ) {
+      return product.category.name.trim();
     }
+
     return "Tanpa Kategori";
   };
 
-  // Hitung jumlah produk per kategori & ekstrak brand unik
-  const categoryCounts: { [key: string]: number } = {};
-  const brandSet = new Set<string>();
+  const categoryCounts: Record<string, number> = {};
 
-  initialProducts.forEach((p: any) => {
-    const cat = getProductCategoryName(p);
-    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-    if (p.brand) {
-      const brandName = typeof p.brand === "string" ? p.brand : p.brand.name;
-      if (brandName) brandSet.add(brandName);
-    }
+  initialProducts.forEach((product) => {
+    const category = getProductCategoryName(product);
+
+    categoryCounts[category] = (categoryCounts[category] || 0) + 1;
   });
 
   const categories =
     apiCategories.length > 0
-      ? apiCategories.map((c) => c.name)
+      ? apiCategories.map((category) => category.name)
       : Object.keys(categoryCounts);
 
-  // Filter Produk
-  const filteredProducts = initialProducts.filter((p: any) => {
-    const cat = getProductCategoryName(p);
+  const filteredProducts = initialProducts.filter((product) => {
+    const category = getProductCategoryName(product);
+
     const matchesCategory =
-      selectedCategory === "Semua" || cat === selectedCategory;
+      selectedCategory === "Semua" || category === selectedCategory;
 
     const productBrand =
-      typeof p.brand === "string" ? p.brand : p.brand?.name || "";
-    const matchesBrand =
-      selectedBrand === "Semua" || productBrand === selectedBrand;
+      typeof product.brand === "string"
+        ? product.brand
+        : product.brand?.name || "";
 
     const query = searchQuery.toLowerCase();
+
     const matchesSearch =
-      p.name.toLowerCase().includes(query) ||
-      (p.description && p.description.toLowerCase().includes(query)) ||
-      (productBrand && productBrand.toLowerCase().includes(query));
+      product.name.toLowerCase().includes(query) ||
+      (product.description?.toLowerCase().includes(query) ?? false) ||
+      productBrand.toLowerCase().includes(query);
 
     let matchesPrice = true;
-    const price = Number(p.price || 0);
-    if (priceRange === "dibawah-100k") matchesPrice = price < 100000;
-    else if (priceRange === "100k-500k")
-      matchesPrice = price >= 100000 && price <= 500000;
-    else if (priceRange === "diatas-500k") matchesPrice = price > 500000;
+    const price = Number(product.price || 0);
 
-    return matchesCategory && matchesBrand && matchesSearch && matchesPrice;
+    if (priceRange === "dibawah-100k") {
+      matchesPrice = price < 100000;
+    } else if (priceRange === "100k-500k") {
+      matchesPrice = price >= 100000 && price <= 500000;
+    } else if (priceRange === "diatas-500k") {
+      matchesPrice = price > 500000;
+    }
+
+    return matchesCategory && matchesSearch && matchesPrice;
   });
 
-  // Sorting
-  const sortedProducts = [...filteredProducts].sort((a: any, b: any) => {
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
     const priceA = Number(a.price || 0);
     const priceB = Number(b.price || 0);
+
     const dateA = new Date(a.createdAt || 0).getTime();
     const dateB = new Date(b.createdAt || 0).getTime();
 
     if (sortBy === "termurah") return priceA - priceB;
     if (sortBy === "termahal") return priceB - priceA;
+
     return dateB - dateA;
   });
 
-  // Pagination
   const totalPages = Math.ceil(sortedProducts.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
+
   const paginatedProducts = sortedProducts.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
+  const normalizeProduct = (product: CatalogProduct): Product => ({
+    ...product,
+    brand:
+      typeof product.brand === "string"
+        ? product.brand
+        : (product.brand?.name ?? null),
+    category:
+      typeof product.category === "object" && product.category !== null
+        ? { name: product.category.name ?? undefined }
+        : product.category,
+    createdAt: product.createdAt ?? undefined,
+  });
+
+  const normalizedSortedProducts = sortedProducts.map(normalizeProduct);
+  const normalizedPaginatedProducts = normalizedSortedProducts.slice(
     startIndex,
     startIndex + itemsPerPage,
   );
 
   return (
     <div className="space-y-6">
-      {/* Navbar dengan Live Search */}
       <Navbar
         selectedCategory={selectedCategory}
-        onSelectCategory={(cat: string) => {
-          setSelectedCategory(cat);
+        onSelectCategory={(category: string) => {
+          setSelectedCategory(category);
           setCurrentPage(1);
         }}
         searchQuery={searchQuery}
-        onSearchChange={(val: string) => {
-          setSearchQuery(val);
+        onSearchChange={(value: string) => {
+          setSearchQuery(value);
           setCurrentPage(1);
         }}
       />
 
-      {/* Panel Filter & Pencarian */}
       <div className="bg-[#1C2541]/40 p-5 rounded-2xl border border-slate-800 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -199,30 +242,39 @@ export default function CatalogContainer({
           </div>
         </div>
 
-        {/* Kategori Horizontal */}
         <div className="pt-3 border-t border-slate-800/80 flex items-center space-x-2 overflow-x-auto pb-1">
           <span className="text-[11px] font-bold text-slate-400 shrink-0">
             Kategori:
           </span>
+
           <button
             onClick={() => {
               setSelectedCategory("Semua");
               setCurrentPage(1);
             }}
-            className={`px-3 py-1 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${selectedCategory === "Semua" ? "bg-orange-500 text-white shadow-md" : "bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800"}`}
+            className={`px-3 py-1 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${
+              selectedCategory === "Semua"
+                ? "bg-orange-500 text-white shadow-md"
+                : "bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800"
+            }`}
           >
             Semua ({initialProducts.length})
           </button>
-          {categories.map((cat) => (
+
+          {categories.map((category) => (
             <button
-              key={cat}
+              key={category}
               onClick={() => {
-                setSelectedCategory(cat);
+                setSelectedCategory(category);
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${selectedCategory === cat ? "bg-orange-500 text-white shadow-md" : "bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800"}`}
+              className={`px-3 py-1 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer ${
+                selectedCategory === category
+                  ? "bg-orange-500 text-white shadow-md"
+                  : "bg-[#0B132B] text-slate-400 hover:text-white border border-slate-800"
+              }`}
             >
-              {cat} ({categoryCounts[cat] || 0})
+              {category} ({categoryCounts[category] || 0})
             </button>
           ))}
         </div>
@@ -237,26 +289,21 @@ export default function CatalogContainer({
             Pilih perlengkapan terbaik untuk kenyamanan petualanganmu.
           </p>
         </div>
+
         <span className="text-xs font-bold text-slate-400">
           Menampilkan {paginatedProducts.length} dari {sortedProducts.length}{" "}
           produk
         </span>
       </div>
 
-      {/* Grid Produk */}
       <ProductGrid
         loading={false}
-        paginatedProducts={paginatedProducts}
-        sortedProducts={sortedProducts}
+        paginatedProducts={normalizedPaginatedProducts}
+        sortedProducts={normalizedSortedProducts}
         totalPages={totalPages}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
       />
-
-      {/* Komponen Toast Notifikasi */}
-      {toastMessage && (
-        <Toast message={toastMessage} onClose={() => setToastMessage(null)} />
-      )}
     </div>
   );
 }
