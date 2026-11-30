@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import CatalogContainer from "@/components/CatalogContainer";
 import { fetchApi } from "@/utils/api";
 
@@ -16,7 +17,10 @@ async function getProducts() {
 }
 
 async function CatalogWrapper() {
+  await connection();
+
   const products = await getProducts();
+
   return <CatalogContainer initialProducts={products} />;
 }
 

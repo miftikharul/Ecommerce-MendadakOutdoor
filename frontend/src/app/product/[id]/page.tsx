@@ -366,18 +366,41 @@ function ProductDetailContent({ productId }: { productId: string }) {
   );
 }
 
-export default function ProductDetailPage() {
+function ProductDetailRoute() {
   const params = useParams();
-  const productId = typeof params?.id === 'string' ? params.id : Array.isArray(params?.id) ? params.id[0] : '';
 
+  const productId =
+    typeof params?.id === 'string'
+      ? params.id
+      : Array.isArray(params?.id)
+        ? params.id[0]
+        : '';
+
+  return (
+    <ProductDetailContent
+      key={productId}
+      productId={productId}
+    />
+  );
+}
+
+export default function ProductDetailPage() {
   return (
     <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
       <div>
         <Navbar />
-        <Suspense fallback={<div className="text-center py-20 text-xs text-slate-400">Memuat produk...</div>}>
-          <ProductDetailContent key={productId} productId={productId} />
+
+        <Suspense
+          fallback={
+            <div className="text-center py-20 text-xs text-slate-400">
+              Memuat produk...
+            </div>
+          }
+        >
+          <ProductDetailRoute />
         </Suspense>
       </div>
+
       <Footer />
     </main>
   );
