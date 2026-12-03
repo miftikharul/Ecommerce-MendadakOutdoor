@@ -9,8 +9,7 @@ import { useWishlist } from '@/context/WishlistContext';
 import Link from 'next/link';
 import { ShoppingBag, Heart, ArrowLeft, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+import { API_URL } from '@/lib/api';
 
 interface ProductDetail {
   id: string;

@@ -7,8 +7,8 @@ import { useCart } from "@/context/CartContext";
 import Toast from "@/components/Toast";
 import type { Product } from "@/types";
 import Image from "next/image";
+import { API_URL } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 interface ProductGridProps {
   products?: Product[];

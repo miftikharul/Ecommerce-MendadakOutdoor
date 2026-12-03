@@ -9,9 +9,16 @@ if (!JWT_SECRET) {
   throw new Error("FATAL ERROR: JWT_SECRET belum didefinisikan di environment variables.");
 }
 
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : ['http://localhost:3000', 'https://mendadak-outdoor.com'];
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length === 0) {
+  throw new Error(
+    'FATAL ERROR: ALLOWED_ORIGINS belum didefinisikan atau kosong di environment variables.'
+  );
+}
 
 const corsOptions = {
   origin: function (origin, callback) {
@@ -38,6 +45,14 @@ const apiLimiter = rateLimit({
   message: { error: 'Terlalu banyak permintaan. Silakan coba lagi beberapa saat lagi.' }
 });
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Terlalu banyak percobaan login. Coba lagi dalam 15 menit.' }
+});
+
 const prisma = new PrismaClient();
 
 module.exports = {
@@ -47,5 +62,6 @@ module.exports = {
   corsOptions,
   binderbyteConfig,
   apiLimiter,
+  loginLimiter,
   prisma
 };

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import ProductGrid from "@/components/ProductGrid";
 import type { Product } from "@/types";
+import { API_URL } from '@/lib/api';
 
 interface CategoryItem {
   id: string | number;
@@ -48,10 +49,7 @@ export default function CatalogContainer({
   useEffect(() => {
     const fetchCategories = async () => {
       try {
-        const baseUrl =
-          process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
-        const res = await fetch(`${baseUrl}/api/categories`);
+        const res = await fetch(`${API_URL}/api/categories`);
 
         if (!res.ok) return;
 

@@ -10,8 +10,8 @@ import type { Product } from "@/types";
 import Link from "next/link";
 import { Heart, ShoppingBag, ArrowLeft } from "lucide-react";
 import Image from "next/image";
+import { API_URL } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default function WishlistPage() {
   const { wishlist, toggleWishlist } = useWishlist();

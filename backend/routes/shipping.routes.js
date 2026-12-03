@@ -5,6 +5,6 @@ const { getLocations, checkOngkir, trackResi } = require('../controllers/shippin
 
 router.get('/locations', apiLimiter, getLocations);
 router.post('/check-ongkir', apiLimiter, checkOngkir);
-router.get('/track-resi', trackResi);
+router.get('/track-resi', apiLimiter, trackResi);
 
 module.exports = router;

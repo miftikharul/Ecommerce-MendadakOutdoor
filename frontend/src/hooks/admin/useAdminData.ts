@@ -2,15 +2,13 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { API_URL } from '@/lib/api';
 import type {
   ProductItem,
   OrderItem,
   CategoryItem,
   BrandItem,
 } from '@/types/admin';
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 interface UseAdminDataOptions {
   getAuthHeaders: () => Record<string, string>;
