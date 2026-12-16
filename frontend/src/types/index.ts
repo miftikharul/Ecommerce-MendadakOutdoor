@@ -1,6 +1,30 @@
+export interface ProductVariant {
+  id: string;
+  name: string;
+  price?: number | null;
+  weight?: number | null;
+  stock: number;
+  unitPrice: number;
+  finalPrice: number;
+  unitWeight: number;
+}
+
+export interface SiteSettings {
+  whatsappNumber: string;
+  whatsappMessage: string;
+  whatsappEnabled: boolean;
+}
+
 export interface Product {
   id: string | number;
   name: string;
+  discountPercent?: number | null;
+  finalPrice?: number;
+  minFinalPrice?: number;
+  maxFinalPrice?: number;
+  totalStock?: number;
+  hasVariants?: boolean;
+  variants?: ProductVariant[];
   slug?: string;
   description?: string | null;
   price: number;
