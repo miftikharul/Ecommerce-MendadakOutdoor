@@ -8,6 +8,8 @@ import Toast from "@/components/Toast";
 import type { Product } from "@/types";
 import Image from "next/image";
 import { API_URL } from '@/lib/api';
+import { formatRupiah } from '@/lib/format';
+import PriceDisplay from '@/components/PriceDisplay';
 
 
 interface ProductGridProps {
@@ -72,7 +74,7 @@ export default function ProductGrid({
     addToCart({
       id: product.id,
       name: product.name,
-      price: Number(product.price),
+      price: Number(product.finalPrice ?? product.price),
       weight: Number(product.weight || 1000),
       image: imageUrl,
       quantity: 1,
@@ -95,7 +97,7 @@ export default function ProductGrid({
       {
         id: product.id,
         name: product.name,
-        price: Number(product.price),
+        price: Number(product.finalPrice ?? product.price),
         weight: Number(product.weight || 1000),
         image: imageUrl,
         quantity: 1,
@@ -155,6 +157,13 @@ export default function ProductGrid({
           {displayProducts.map((product) => {
             const displayImg = getProductImage(product);
             const isFav = isWishlisted(product.id);
+            const stockCount = product.totalStock ?? product.stock;
+            const soldOut = typeof stockCount === "number" && stockCount <= 0;
+            const hasPriceRange =
+              product.hasVariants &&
+              product.minFinalPrice !== undefined &&
+              product.maxFinalPrice !== undefined &&
+              product.minFinalPrice !== product.maxFinalPrice;
 
             return (
               <div
@@ -178,6 +187,12 @@ export default function ProductGrid({
                   onClick={() => router.push(`/product/${product.id}`)}
                   className="h-52 bg-[#0f172a] relative overflow-hidden cursor-pointer"
                 >
+                  {product.discountPercent ? (
+                    <span className="absolute top-3 left-3 z-10 rounded-md bg-red-600 px-2 py-1 text-xs font-bold text-white shadow">
+                      -{Math.round(product.discountPercent)}%
+                    </span>
+                  ) : null}
+
                   {displayImg ? (
                     <Image
                       src={displayImg}
@@ -210,33 +225,56 @@ export default function ProductGrid({
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between">
-                    <span className="font-extrabold text-orange-400 text-sm">
-                      Rp {Number(product.price).toLocaleString("id-ID")}
-                    </span>
+                    {hasPriceRange ? (
+                      <span className="font-extrabold text-orange-400 text-sm">
+                        {formatRupiah(product.minFinalPrice ?? 0)} - {formatRupiah(product.maxFinalPrice ?? 0)}
+                      </span>
+                    ) : (
+                      <PriceDisplay
+                        finalPrice={Number(product.finalPrice ?? product.price)}
+                        originalPrice={Number(product.price)}
+                        discountPercent={product.discountPercent}
+                      />
+                    )}
 
                     <span className="text-xs bg-[#0f172a] text-gray-300 px-2.5 py-1 rounded-md font-medium border border-gray-800">
-                      Stok: {product.stock ?? "10"}
+                      {soldOut ? "Habis" : `Stok: ${stockCount ?? "10"}`}
                     </span>
                   </div>
 
                   {/* Tombol Keranjang & Beli Langsung */}
-                  <div className="grid grid-cols-2 gap-2 mt-4 z-20">
-                    <button
-                      type="button"
-                      onClick={(e) => handleAddToCart(product, e)}
-                      className="bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold py-2 rounded-lg border border-gray-700 transition text-center cursor-pointer"
-                    >
-                      🛒 +Keranjang
-                    </button>
+                  {product.hasVariants ? (
+                    <div className="mt-4 z-20">
+                      <button
+                        type="button"
+                        onClick={() => router.push(`/product/${product.id}`)}
+                        disabled={soldOut}
+                        className="w-full bg-orange-600 hover:bg-orange-500 disabled:bg-gray-700 disabled:text-gray-400 text-white text-xs font-semibold py-2 rounded-lg transition text-center shadow cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {soldOut ? "Stok Habis" : "Pilih Varian"}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 mt-4 z-20">
+                      <button
+                        type="button"
+                        onClick={(e) => handleAddToCart(product, e)}
+                        disabled={soldOut}
+                        className="bg-gray-800 hover:bg-gray-700 disabled:opacity-50 text-white text-xs font-semibold py-2 rounded-lg border border-gray-700 transition text-center cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        🛒 +Keranjang
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleDirectCheckout(product, e)}
-                      className="bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold py-2 rounded-lg transition text-center shadow cursor-pointer"
-                    >
-                      ⚡ Beli Langsung
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDirectCheckout(product, e)}
+                        disabled={soldOut}
+                        className="bg-orange-600 hover:bg-orange-500 disabled:bg-gray-700 disabled:text-gray-400 text-white text-xs font-semibold py-2 rounded-lg transition text-center shadow cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        ⚡ Beli Langsung
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
