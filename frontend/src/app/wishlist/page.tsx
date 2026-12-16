@@ -11,6 +11,7 @@ import Link from "next/link";
 import { Heart, ShoppingBag, ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import { API_URL } from '@/lib/api';
+import { formatRupiah } from '@/lib/format';
 
 
 export default function WishlistPage() {
@@ -145,15 +146,25 @@ export default function WishlistPage() {
 
                       <div className="pt-3 border-t border-gray-800 flex items-center justify-between">
                         <p className="text-sm font-black text-orange-400 font-mono">
-                          Rp {Number(product.price).toLocaleString("id-ID")}
+                          {product.hasVariants && product.minFinalPrice !== product.maxFinalPrice
+                            ? `${formatRupiah(product.minFinalPrice ?? Number(product.price))} - ${formatRupiah(product.maxFinalPrice ?? Number(product.price))}`
+                            : formatRupiah(product.finalPrice ?? Number(product.price))}
                         </p>
 
+                        {product.hasVariants ? (
+                          <Link
+                            href={`/product/${product.id}`}
+                            className="bg-orange-600 text-white px-3 py-2 rounded-xl text-xs font-medium hover:bg-orange-500 transition shadow-sm"
+                          >
+                            Pilih Varian
+                          </Link>
+                        ) : (
                         <button
                           onClick={() => {
                             addToCart({
                               id: product.id,
                               name: product.name,
-                              price: Number(product.price),
+                              price: Number(product.finalPrice ?? product.price),
                               weight: Number(product.weight || 1000),
                               image: displayImg,
                               quantity: 1,
@@ -170,6 +181,7 @@ export default function WishlistPage() {
                           <ShoppingBag className="w-3.5 h-3.5" />
                           <span>+ Keranjang</span>
                         </button>
+                        )}
                       </div>
                     </div>
                   </div>

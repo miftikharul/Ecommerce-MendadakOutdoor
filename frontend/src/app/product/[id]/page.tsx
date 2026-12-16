@@ -12,6 +12,8 @@ import { toast } from 'sonner';
 import { API_URL } from '@/lib/api';
 import type { ProductVariant } from '@/types';
 import Lightbox from '@/components/Lightbox';
+import PriceDisplay from '@/components/PriceDisplay';
+import { useWhatsAppProduct } from '@/context/SiteSettingsContext';
 
 interface ProductDetail {
   id: string;
@@ -23,6 +25,8 @@ interface ProductDetail {
   image?: string | null;
   images?: string[] | null;
   variant?: string | null;
+  discountPercent?: number | null;
+  finalPrice?: number;
   variants?: ProductVariant[];
   category?: { name?: string } | string | null;
 }
@@ -45,12 +49,14 @@ function ProductDetailContent({ productId }: { productId: string }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [quantity, setQuantity] = useState<number>(1);
   const [selectedVariant, setSelectedVariant] = useState<string>('');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
 
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
+  useWhatsAppProduct(product?.name);
 
   useEffect(() => {
     if (!productId) return;
@@ -72,6 +78,11 @@ function ProductDetailContent({ productId }: { productId: string }) {
               : [];
 
           setSelectedVariant(normalizedVariants[0] || 'Standard');
+
+          // Varian pertama yang masih ada stoknya terpilih otomatis.
+          const initialVariant =
+            (productData.variants ?? []).find((variant) => variant.stock > 0) ?? productData.variants?.[0];
+          setSelectedVariantId(initialVariant?.id ?? '');
         } else {
           setProduct(null);
         }
@@ -144,8 +155,23 @@ function ProductDetailContent({ productId }: { productId: string }) {
       ? product.category.name || 'Kategori'
       : product.category || 'Kategori';
 
-  const hasNumericStock = typeof product.stock === 'number';
- const maxStock = typeof product.stock === 'number' ? Math.max(0, product.stock) : Infinity;
+  const productVariants = product.variants ?? [];
+  const hasProductVariants = productVariants.length > 0;
+  const chosenProductVariant = hasProductVariants
+    ? (productVariants.find((variant) => variant.id === selectedVariantId) ?? null)
+    : null;
+  const unitFinalPrice = chosenProductVariant
+    ? chosenProductVariant.finalPrice
+    : (product.finalPrice ?? product.price);
+  const unitOriginalPrice = chosenProductVariant ? chosenProductVariant.unitPrice : product.price;
+  const availableStock = chosenProductVariant
+    ? chosenProductVariant.stock
+    : hasProductVariants
+      ? 0
+      : product.stock;
+
+  const hasNumericStock = typeof availableStock === 'number';
+  const maxStock = typeof availableStock === 'number' ? Math.max(0, availableStock) : Infinity;
   const isOutOfStock = hasNumericStock && maxStock <= 0;
   const activeImageUrl = galleryImages[activeImageIndex] || galleryImages[0] || '';
 
@@ -170,10 +196,12 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
     const safeQty: number = hasNumericStock ? Math.min(quantity, maxStock) : quantity;
     const finalQty: number = Number(safeQty) || 1;
-    const chosenVariant: string = selectedVariant || product.variant || 'Standard';
-    const finalPrice: number = Number(product.price) || 0;
+    const chosenVariant: string =
+      chosenProductVariant?.name || selectedVariant || product.variant || 'Standard';
+    const finalPrice: number = Number(unitFinalPrice) || 0;
+    const baseWeight = chosenProductVariant ? chosenProductVariant.unitWeight : product.weight;
     const finalWeight: number =
-      typeof product.weight === 'number' && !Number.isNaN(product.weight) ? product.weight : 1000;
+      typeof baseWeight === 'number' && !Number.isNaN(baseWeight) ? baseWeight : 1000;
 
     addToCart(
       {
@@ -183,6 +211,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
         weight: finalWeight,
         image: activeImageUrl,
         variant: chosenVariant,
+        variantId: chosenProductVariant?.id,
       },
       finalQty,
       chosenVariant
@@ -286,8 +315,13 @@ function ProductDetailContent({ productId }: { productId: string }) {
             <h1 className="text-xl font-black text-white mt-1 leading-snug">{product.name}</h1>
           </div>
 
-          <div className="bg-[#0f172a] p-4 rounded-2xl border border-gray-800 flex items-baseline space-x-3">
-            <span className="text-2xl font-black text-orange-400 font-mono">Rp {product.price?.toLocaleString('id-ID')}</span>
+          <div className="bg-[#0f172a] p-4 rounded-2xl border border-gray-800">
+            <PriceDisplay
+              size="lg"
+              finalPrice={unitFinalPrice}
+              originalPrice={unitOriginalPrice}
+              discountPercent={product.discountPercent}
+            />
           </div>
 
           <div className="space-y-2 text-xs text-slate-300 leading-relaxed border-t border-b border-gray-800 py-4">
@@ -295,7 +329,42 @@ function ProductDetailContent({ productId }: { productId: string }) {
             <p>{product.description || 'Peralatan outdoor kualitas premium standar pendakian gunung & camping.'}</p>
           </div>
 
-          {variants.length > 0 && (
+          {hasProductVariants && (
+            <div className="space-y-2">
+              <span className="text-xs font-bold text-white block">Pilih Varian:</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pilih varian">
+                {productVariants.map((variant) => {
+                  const soldOut = variant.stock <= 0;
+                  const selected = selectedVariantId === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={soldOut}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setQuantity(1);
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
+                        soldOut
+                          ? 'bg-[#0f172a] border-gray-800 text-slate-600 line-through cursor-not-allowed'
+                          : selected
+                            ? 'bg-orange-600 text-white border-orange-500 cursor-pointer'
+                            : 'bg-[#0f172a] border-gray-800 text-slate-300 hover:bg-gray-800 cursor-pointer'
+                      }`}
+                    >
+                      {variant.name}
+                      {soldOut && <span className="sr-only"> (habis)</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!hasProductVariants && variants.length > 0 && (
             <div className="space-y-2">
               <label className="text-xs font-bold text-white block">Pilih Varian / Tipe:</label>
               <div className="flex flex-wrap gap-2">
