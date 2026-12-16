@@ -1,4 +1,5 @@
 const multer = require('multer');
+const { MAX_PRODUCT_IMAGES } = require('./upload.middleware');
 
 const notFoundHandler = (req, res, next) => {
   res.status(404).json({ error: 'Endpoint tidak ditemukan.' });
@@ -10,7 +11,7 @@ const errorHandler = (err, req, res, next) => {
     const message = err.code === 'LIMIT_FILE_SIZE'
       ? 'Ukuran setiap foto maksimal 5 MB.'
       : err.code === 'LIMIT_UNEXPECTED_FILE'
-        ? 'Jumlah foto melebihi batas atau nama field upload tidak sesuai.'
+        ? `Jumlah foto melebihi batas (maks. ${MAX_PRODUCT_IMAGES}) atau nama field upload tidak sesuai.`
         : 'Upload foto tidak valid.';
     return res.status(status).json({ error: message });
   }
