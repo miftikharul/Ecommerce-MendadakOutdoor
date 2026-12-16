@@ -1,4 +1,6 @@
 
+import type { ProductVariant } from '@/types';
+
 export interface CategoryItem {
   id: string;
   name: string;
@@ -19,6 +21,12 @@ export interface ProductItem {
   image?: string | null;
   images?: string[] | null;
   variant?: string | null;
+  discountPercent?: number | null;
+  finalPrice?: number;
+  minFinalPrice?: number;
+  maxFinalPrice?: number;
+  totalStock?: number;
+  variants?: ProductVariant[];
   categoryId?: string | null;
   category?: CategoryItem | null;
   brandId?: string | null;
@@ -36,4 +44,4 @@ export interface OrderItem {
   createdAt?: string;
 }
 
-export type AdminTab = 'products' | 'orders' | 'master';
+export type AdminTab = 'products' | 'orders' | 'master' | 'settings';
