@@ -5,3 +5,5 @@ uploads/
 .cursor
 .devin
 .agents
+.env.*
+!.env.example
