@@ -1,6 +1,7 @@
 const { prisma, binderbyteConfig } = require('../config/env');
 const { checkoutSchema } = require('../schemas/order.schema');
 const { normalizeWhatsApp } = require('../utils/phone.util');
+const { decorateProduct } = require('../utils/pricing.util');
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -38,26 +39,60 @@ const createOrder = async (req, res) => {
     let totalWeightGram = 0;
     const itemsValidationData = [];
 
+    // Total kuantitas per produk atau varian, supaya dua baris dengan varian sama dicek terhadap stok bersama.
+    const requestedByStockKey = new Map();
+
     for (const item of items) {
-      const product = await prisma.product.findUnique({ where: { id: item.productId } });
-      if (!product) {
+      const rawProduct = await prisma.product.findUnique({
+        where: { id: item.productId },
+        include: { variants: true }
+      });
+      if (!rawProduct) {
         return res.status(404).json({ error: `Produk dengan ID ${item.productId} tidak ditemukan.` });
       }
 
-      if (product.stock < item.quantity) {
-        return res.status(400).json({ error: `Stok produk ${product.name} tidak mencukupi!` });
+      const product = decorateProduct(rawProduct);
+      let unitPrice = product.finalPrice;
+      let unitWeight = product.weight || 1000;
+      let variantId = null;
+      let variantName = item.variant || product.variant || 'Standard';
+      let availableStock = product.stock;
+      let stockKey = `${product.id}:`;
+
+      if (product.hasVariants) {
+        if (!item.variantId) {
+          return res.status(400).json({ error: `Pilih varian untuk produk ${product.name}.` });
+        }
+        const chosen = product.variants.find((variant) => variant.id === item.variantId);
+        if (!chosen) {
+          return res.status(400).json({ error: `Varian tidak ditemukan untuk produk ${product.name}.` });
+        }
+        unitPrice = chosen.finalPrice;
+        unitWeight = chosen.unitWeight || 1000;
+        variantId = chosen.id;
+        variantName = chosen.name;
+        availableStock = chosen.stock;
+        stockKey = `${product.id}:${chosen.id}`;
       }
 
-      calculatedProductPrice += product.price * item.quantity;
-      totalWeightGram += (product.weight || 1000) * item.quantity;
-      
+      const requested = (requestedByStockKey.get(stockKey) || 0) + item.quantity;
+      requestedByStockKey.set(stockKey, requested);
+      if (availableStock < requested) {
+        const label = variantId ? `${product.name} (${variantName})` : product.name;
+        return res.status(400).json({ error: `Stok produk ${label} tidak mencukupi!` });
+      }
+
+      calculatedProductPrice += unitPrice * item.quantity;
+      totalWeightGram += unitWeight * item.quantity;
+
       itemsValidationData.push({
         productId: product.id,
+        variantId,
         quantity: item.quantity,
-        price: product.price,
+        price: unitPrice,
         productName: product.name,
-        variant: item.variant || product.variant || 'Standard',
-        currentStock: product.stock
+        variant: variantName,
+        currentStock: availableStock
       });
     }
 
@@ -119,6 +154,7 @@ const createOrder = async (req, res) => {
               items: {
                 create: itemsValidationData.map(i => ({
                   productId: i.productId,
+                  variantId: i.variantId,
                   quantity: i.quantity,
                   price: Math.round(i.price),
                   productName: i.productName,
@@ -197,14 +233,17 @@ const updateOrderStatus = async (req, res) => {
 
       let nextStockDeducted = existingOrder.stockDeducted;
 
-      // Aggregate repeated product lines so stock is checked against the total quantity.
-      const quantitiesByProduct = new Map();
+      // Aggregate repeated lines per product or variant so stock is checked against the total quantity.
+      const stockLines = new Map();
       for (const item of existingOrder.items) {
-        quantitiesByProduct.set(
-          item.productId,
-          (quantitiesByProduct.get(item.productId) || 0) + item.quantity
-        );
+        const key = `${item.productId}:${item.variantId || ''}`;
+        const line = stockLines.get(key) || { productId: item.productId, variantId: item.variantId, quantity: 0 };
+        line.quantity += item.quantity;
+        stockLines.set(key, line);
       }
+      // Item bervarian memakai stok varian, selain itu stok produk.
+      const stockModel = (line) => (line.variantId ? tx.productVariant : tx.product);
+      const stockTargetId = (line) => line.variantId || line.productId;
 
       if (status === 'PAID' && !existingOrder.stockDeducted) {
         // Claim the stock transition once. This prevents two concurrent admin requests
@@ -219,13 +258,13 @@ const updateOrderStatus = async (req, res) => {
           throw conflict;
         }
 
-        for (const [productId, quantity] of quantitiesByProduct) {
-          const deduction = await tx.product.updateMany({
-            where: { id: productId, stock: { gte: quantity } },
-            data: { stock: { decrement: quantity } }
+        for (const line of stockLines.values()) {
+          const deduction = await stockModel(line).updateMany({
+            where: { id: stockTargetId(line), stock: { gte: line.quantity } },
+            data: { stock: { decrement: line.quantity } }
           });
           if (deduction.count !== 1) {
-            const insufficient = new Error(`Stok produk tidak mencukupi untuk pesanan ini (${productId}).`);
+            const insufficient = new Error(`Stok produk tidak mencukupi untuk pesanan ini (${stockTargetId(line)}).`);
             insufficient.code = 'INSUFFICIENT_STOCK';
             throw insufficient;
           }
@@ -244,10 +283,10 @@ const updateOrderStatus = async (req, res) => {
           throw conflict;
         }
 
-        for (const [productId, quantity] of quantitiesByProduct) {
-          await tx.product.update({
-            where: { id: productId },
-            data: { stock: { increment: quantity } }
+        for (const line of stockLines.values()) {
+          await stockModel(line).update({
+            where: { id: stockTargetId(line) },
+            data: { stock: { increment: line.quantity } }
           });
         }
         nextStockDeducted = false;
