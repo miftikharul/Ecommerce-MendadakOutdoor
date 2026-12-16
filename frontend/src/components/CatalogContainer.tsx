@@ -16,6 +16,7 @@ interface CatalogProduct {
   name: string;
   description?: string | null;
   price: number;
+  minFinalPrice?: number;
   createdAt?: string | null;
   category?: string | { name?: string | null } | null;
   brand?: string | { name?: string | null } | null;
@@ -116,8 +117,9 @@ export default function CatalogContainer({
       (product.description?.toLowerCase().includes(query) ?? false) ||
       productBrand.toLowerCase().includes(query);
 
+    // Harga efektif terendah: setelah diskon dan, untuk produk bervarian, varian termurah.
     let matchesPrice = true;
-    const price = Number(product.price || 0);
+    const price = Number(product.minFinalPrice ?? product.price ?? 0);
 
     if (priceRange === "dibawah-100k") {
       matchesPrice = price < 100000;
@@ -131,8 +133,8 @@ export default function CatalogContainer({
   });
 
   const sortedProducts = [...filteredProducts].sort((a, b) => {
-    const priceA = Number(a.price || 0);
-    const priceB = Number(b.price || 0);
+    const priceA = Number(a.minFinalPrice ?? a.price ?? 0);
+    const priceB = Number(b.minFinalPrice ?? b.price ?? 0);
 
     const dateA = new Date(a.createdAt || 0).getTime();
     const dateB = new Date(b.createdAt || 0).getTime();
