@@ -7,6 +7,10 @@ import type {
   CategoryItem,
   BrandItem,
 } from '@/types/admin';
+import { MAX_PRODUCT_IMAGES } from '@/lib/limits';
+import { formatRupiah } from '@/lib/format';
+import DiscountFields from '@/components/admin/DiscountFields';
+import VariantEditor, { type VariantDraft } from '@/components/admin/VariantEditor';
 
 interface AdminProductsProps {
   products: ProductItem[];
@@ -17,7 +21,8 @@ interface AdminProductsProps {
   price: string;
   stock: string;
   weight: string;
-  variant: string;
+  discountPercent: string;
+  variants: VariantDraft[];
   categoryId: string;
   brandId: string;
   imageFiles: File[];
@@ -28,7 +33,8 @@ interface AdminProductsProps {
   onPriceChange: (value: string) => void;
   onStockChange: (value: string) => void;
   onWeightChange: (value: string) => void;
-  onVariantChange: (value: string) => void;
+  onDiscountPercentChange: (value: string) => void;
+  onVariantsChange: (value: VariantDraft[]) => void;
   onCategoryChange: (value: string) => void;
   onBrandChange: (value: string) => void;
   onImageFilesChange: (e: ChangeEvent<HTMLInputElement>) => void;
@@ -37,8 +43,6 @@ interface AdminProductsProps {
   onEdit: (product: ProductItem) => void;
   onDelete: (id: string, name: string) => void;
 }
-
-const MAX_PRODUCT_IMAGES = 5;
 
 export default function AdminProducts({
   products,
@@ -49,7 +53,8 @@ export default function AdminProducts({
   price,
   stock,
   weight,
-  variant,
+  discountPercent,
+  variants,
   categoryId,
   brandId,
   imageFiles,
@@ -60,7 +65,8 @@ export default function AdminProducts({
   onPriceChange,
   onStockChange,
   onWeightChange,
-  onVariantChange,
+  onDiscountPercentChange,
+  onVariantsChange,
   onCategoryChange,
   onBrandChange,
   onImageFilesChange,
@@ -69,6 +75,9 @@ export default function AdminProducts({
   onEdit,
   onDelete,
 }: AdminProductsProps) {
+  const hasVariants = variants.length > 0;
+  const variantStockTotal = variants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
+
   return (
     <div className="space-y-6">
       <div className="bg-[#1e293b] p-5 rounded-xl border border-gray-800">
@@ -110,11 +119,13 @@ export default function AdminProducts({
 
             <input
               type="number"
-              value={stock}
+              value={hasVariants ? String(variantStockTotal) : stock}
               onChange={(e) => onStockChange(e.target.value)}
               placeholder="Stok"
-              required
-              className="bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+              title={hasVariants ? 'Stok dihitung dari jumlah stok semua varian' : undefined}
+              required={!hasVariants}
+              disabled={hasVariants}
+              className="bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white disabled:opacity-60"
             />
 
             <input
@@ -127,26 +138,15 @@ export default function AdminProducts({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-gray-400 mb-1">
-                Varian
-              </label>
-              <select
-                value={variant}
-                onChange={(e) => onVariantChange(e.target.value)}
-                className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
-              >
-                {['Standard', 'Aksesoris', 'Tenda', 'Meja', 'Kompor', 'Lampu'].map(
-                  (item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  )
-                )}
-              </select>
-            </div>
+          <DiscountFields
+            price={price}
+            discountPercent={discountPercent}
+            onChange={onDiscountPercentChange}
+          />
 
+          <VariantEditor variants={variants} onChange={onVariantsChange} />
+
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <label className="block text-gray-400 mb-1">
                 Kategori
@@ -202,6 +202,10 @@ export default function AdminProducts({
               className="w-full text-gray-400"
             />
 
+            <p className="text-[11px] text-gray-500">
+              Maksimal {MAX_PRODUCT_IMAGES} foto, 5 MB per foto. Foto baru menggantikan semua foto lama.
+            </p>
+
             {imageFiles.length > 0 && (
               <p className="text-[11px] text-orange-400">
                 {imageFiles.length} foto dipilih (maks. {MAX_PRODUCT_IMAGES} file):{' '}
@@ -238,9 +242,17 @@ export default function AdminProducts({
               <span className="font-bold text-white">
                 {product.name}
               </span>
-              <span className="text-gray-400 ml-2">
-                ({product.variant})
-              </span>
+              {product.discountPercent ? (
+                <span className="bg-red-500/20 text-red-400 px-2 py-0.5 rounded ml-2 text-[10px]">
+                  -{Math.round(product.discountPercent)}%
+                </span>
+              ) : null}
+
+              {product.variants && product.variants.length > 0 && (
+                <span className="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded ml-2 text-[10px]">
+                  {product.variants.length} varian
+                </span>
+              )}
 
               {product.category && (
                 <span className="bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded ml-2 text-[10px]">
@@ -256,8 +268,16 @@ export default function AdminProducts({
             </div>
 
             <div className="flex items-center gap-3">
+              <span className="text-gray-400">
+                Stok {product.totalStock ?? product.stock}
+              </span>
+
               <span className="text-orange-400 font-semibold">
-                Rp {Number(product.price).toLocaleString('id-ID')}
+                {product.minFinalPrice !== undefined &&
+                product.maxFinalPrice !== undefined &&
+                product.minFinalPrice !== product.maxFinalPrice
+                  ? `${formatRupiah(product.minFinalPrice)} - ${formatRupiah(product.maxFinalPrice)}`
+                  : formatRupiah(product.finalPrice ?? Number(product.price))}
               </span>
 
               <button

@@ -17,13 +17,14 @@ import AdminSummary from "@/components/admin/AdminSummary";
 import AdminProducts from "@/components/admin/AdminProducts";
 import AdminOrders from "@/components/admin/AdminOrders";
 import AdminMaster from "@/components/admin/AdminMaster";
+import AdminSettings from "@/components/admin/AdminSettings";
+import type { VariantDraft } from "@/components/admin/VariantEditor";
 
 import useAdminSession from "@/hooks/admin/useAdminSession";
 import useAdminData from "@/hooks/admin/useAdminData";
 
+import { MAX_PRODUCT_IMAGES } from "@/lib/limits";
 import type { AdminTab, ProductItem } from "@/types/admin";
-
-const MAX_PRODUCT_IMAGES = 5;
 
 type DeleteTarget = {
   id: string;
@@ -100,7 +101,8 @@ export default function AdminPage() {
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("");
   const [weight, setWeight] = useState("1000");
-  const [variant, setVariant] = useState("Standard");
+  const [discountPercent, setDiscountPercent] = useState("");
+  const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
   const [categoryId, setCategoryId] = useState("");
   const [brandId, setBrandId] = useState("");
   const [imageFiles, setImageFiles] = useState<File[]>([]);
@@ -186,7 +188,8 @@ export default function AdminPage() {
     setPrice("");
     setStock("");
     setWeight("1000");
-    setVariant("Standard");
+    setDiscountPercent("");
+    setVariantDrafts([]);
     setCategoryId("");
     setBrandId("");
     setImageFiles([]);
@@ -200,7 +203,16 @@ export default function AdminPage() {
     setPrice(String(product.price ?? ""));
     setStock(String(product.stock ?? ""));
     setWeight(String(product.weight ?? "1000"));
-    setVariant(product.variant || "Standard");
+    setDiscountPercent(product.discountPercent ? String(product.discountPercent) : "");
+    setVariantDrafts(
+      (product.variants ?? []).map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        price: variant.price == null ? "" : String(variant.price),
+        weight: variant.weight == null ? "" : String(variant.weight),
+        stock: String(variant.stock),
+      })),
+    );
     setCategoryId(product.categoryId || "");
     setBrandId(product.brandId || "");
     setImageFiles([]);
@@ -221,9 +233,22 @@ export default function AdminPage() {
       formData.append("name", name);
       formData.append("description", description);
       formData.append("price", price);
-      formData.append("stock", stock);
+      // Produk bervarian memakai stok per varian, jadi stok produk dikirim 0.
+      formData.append("stock", variantDrafts.length > 0 ? "0" : stock);
       formData.append("weight", weight);
-      formData.append("variant", variant);
+      formData.append("discountPercent", discountPercent);
+      formData.append(
+        "variants",
+        JSON.stringify(
+          variantDrafts.map((draft) => ({
+            ...(draft.id ? { id: draft.id } : {}),
+            name: draft.name.trim(),
+            price: draft.price === "" ? null : Number(draft.price),
+            weight: draft.weight === "" ? null : Number(draft.weight),
+            stock: Number(draft.stock || 0),
+          })),
+        ),
+      );
 
       if (categoryId) {
         formData.append("categoryId", categoryId);
@@ -470,7 +495,8 @@ export default function AdminPage() {
             price={price}
             stock={stock}
             weight={weight}
-            variant={variant}
+            discountPercent={discountPercent}
+            variants={variantDrafts}
             categoryId={categoryId}
             brandId={brandId}
             imageFiles={imageFiles}
@@ -481,7 +507,8 @@ export default function AdminPage() {
             onPriceChange={setPrice}
             onStockChange={setStock}
             onWeightChange={setWeight}
-            onVariantChange={setVariant}
+            onDiscountPercentChange={setDiscountPercent}
+            onVariantsChange={setVariantDrafts}
             onCategoryChange={setCategoryId}
             onBrandChange={setBrandId}
             onImageFilesChange={handleImageFilesChange}
@@ -523,6 +550,10 @@ export default function AdminPage() {
             onAddBrand={handleAddBrand}
             onDeleteBrand={handleDeleteBrand}
           />
+        )}
+
+        {activeTab === "settings" && (
+          <AdminSettings getAuthHeaders={getAuthHeaders} onToast={showToast} />
         )}
       </div>
 

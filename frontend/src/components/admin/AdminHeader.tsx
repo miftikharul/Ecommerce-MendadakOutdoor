@@ -21,6 +21,7 @@ export default function AdminHeader({
     { id: 'products', label: 'Produk' },
     { id: 'orders', label: `Pesanan (${orderCount})` },
     { id: 'master', label: 'Kategori & Brand' },
+    { id: 'settings', label: 'Pengaturan' },
   ];
 
   return (
