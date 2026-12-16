@@ -11,6 +11,7 @@ import { ShoppingBag, Heart, ArrowLeft, ShieldCheck, Truck, RotateCcw } from 'lu
 import { toast } from 'sonner';
 import { API_URL } from '@/lib/api';
 import type { ProductVariant } from '@/types';
+import Lightbox from '@/components/Lightbox';
 
 interface ProductDetail {
   id: string;
@@ -46,6 +47,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
   const [selectedVariant, setSelectedVariant] = useState<string>('');
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
 
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
@@ -191,6 +193,16 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   return (
     <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
+      {lightboxOpen && galleryImages.length > 0 && (
+        <Lightbox
+          images={galleryImages}
+          index={Math.min(activeImageIndex, galleryImages.length - 1)}
+          alt={product.name}
+          onClose={() => setLightboxOpen(false)}
+          onIndexChange={setActiveImageIndex}
+        />
+      )}
+
       <div className="text-xs text-slate-400 flex items-center space-x-2">
         <Link href="/" className="hover:text-orange-400 transition">Katalog</Link>
         <span>/</span>
@@ -219,14 +231,21 @@ function ProductDetailContent({ productId }: { productId: string }) {
             </button>
 
             {activeImageUrl ? (
-              <img
-                src={activeImageUrl}
-                alt={`${product.name} - foto ${activeImageIndex + 1}`}
-                onError={() =>
-                  setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))
-                }
-                className="w-full h-full object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label="Perbesar foto"
+                className="w-full h-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
+                <img
+                  src={activeImageUrl}
+                  alt={`${product.name} - foto ${activeImageIndex + 1}`}
+                  onError={() =>
+                    setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))
+                  }
+                  className="w-full h-full object-cover"
+                />
+              </button>
             ) : (
               <div className="text-slate-500 text-xs font-medium">[ Tanpa Foto Produk ]</div>
             )}
