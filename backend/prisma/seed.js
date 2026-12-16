@@ -57,6 +57,45 @@ async function main() {
   }
   console.log('✅ Brand master berhasil dimasukkan.');
 
+  // 5. Baris pengaturan situs (nomor WhatsApp dan pesan awal)
+  await prisma.siteSetting.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      whatsappNumber: '6281225530033',
+      whatsappMessage: 'Halo Mendadak Outdoor, saya mau tanya.',
+      whatsappEnabled: true,
+    },
+  });
+  console.log('✅ Pengaturan situs berhasil disiapkan.');
+
+  // 6. Contoh produk bervarian dan berdiskon untuk pengembangan lokal (aman dijalankan berulang)
+  const sampleName = 'Contoh: Tenda Camping Keluarga';
+  const tentCategory = await prisma.category.findUnique({ where: { name: 'Tenda' } });
+  const existingSample = await prisma.product.findFirst({ where: { name: sampleName } });
+  if (!existingSample) {
+    await prisma.product.create({
+      data: {
+        name: sampleName,
+        description: 'Produk contoh dengan tiga varian dan diskon 25%. Hapus lewat dashboard admin.',
+        price: 1500000,
+        stock: 0,
+        weight: 6000,
+        discountPercent: 25,
+        categoryId: tentCategory ? tentCategory.id : null,
+        variants: {
+          create: [
+            { name: 'Tenda', price: null, weight: null, stock: 5, sortOrder: 0 },
+            { name: 'Tenda + Alas', price: 1750000, weight: 7500, stock: 3, sortOrder: 1 },
+            { name: 'Lampu Tenda', price: 250000, weight: 500, stock: 0, sortOrder: 2 },
+          ],
+        },
+      },
+    });
+    console.log('✅ Produk contoh bervarian berhasil dimasukkan.');
+  }
+
   console.log('🎉 Seeding database selesai!');
 }
 

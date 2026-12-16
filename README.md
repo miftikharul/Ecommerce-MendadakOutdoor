@@ -96,7 +96,11 @@ Atur `NEXT_PUBLIC_API_URL` ke URL backend production dan `ALLOWED_ORIGINS` ke or
 - Stok dikembalikan ketika pesanan yang stoknya sudah dikurangi diubah menjadi `CANCELLED`.
 - Endpoint daftar pesanan `GET /api/orders` dan perubahan status hanya untuk admin dengan `Authorization: Bearer <token>`.
 - Tracking pesanan lokal menggunakan kode pesanan dan nomor WhatsApp. Format `08...` dan `+62...` dinormalisasi ke format yang sama.
-- Upload foto produk menggunakan multipart field `images` (maksimal 5 foto per upload). File diproses menjadi WebP dan URL disimpan pada `Product.images`.
+- Upload foto produk menggunakan multipart field `images` (maksimal 20 foto per upload, 5 MB per foto). File diproses menjadi WebP dan URL disimpan pada `Product.images`.
+- Produk punya diskon opsional dalam persen (`discountPercent`, 0 sampai 100, tidak termasuk 0 dan 100) dan varian opsional (`variants`, dikirim sebagai JSON string pada form multipart). Harga akhir dihitung server dan dikembalikan sebagai `finalPrice`, `minFinalPrice`, dan `maxFinalPrice`.
+- Produk bervarian wajib memakai `variantId` saat checkout. Harga, berat, dan stok mengikuti varian (harga atau berat yang kosong mengikuti produk). Stok varian dikurangi saat status `PAID` dan dikembalikan saat `CANCELLED`.
+- Varian yang sudah pernah dipesan tidak bisa dihapus (HTTP 409). Ubah stoknya menjadi 0.
+- Nomor WhatsApp, pesan awal, dan tampil atau sembunyi tombol WhatsApp diatur dari tab "Pengaturan" di dashboard admin.
 
 ## 5. Endpoint utama
 
@@ -111,5 +115,9 @@ Atur `NEXT_PUBLIC_API_URL` ke URL backend production dan `ALLOWED_ORIGINS` ke or
 | GET | `/api/orders/track-local?query=...&phone=...` | Publik |
 | POST | `/api/products` | Admin |
 | PUT | `/api/products/:id` | Admin |
+| GET | `/api/settings` | Publik |
+| PUT | `/api/settings` | Admin |
+
+Catatan deploy: Nginx perlu `client_max_body_size 120m;` agar upload 20 foto tidak ditolak.
 
 Untuk endpoint admin, sertakan header `Authorization: Bearer <token>` yang diperoleh dari endpoint login.
