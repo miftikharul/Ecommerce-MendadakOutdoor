@@ -10,6 +10,7 @@ const orderRoutes = require('./routes/order.routes');
 const productRoutes = require('./routes/product.routes');
 const masterRoutes = require('./routes/master.routes');
 const shippingRoutes = require('./routes/shipping.routes');
+const settingsRoutes = require('./routes/settings.routes');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use('/api', orderRoutes);
 app.use('/api', productRoutes);
 app.use('/api', masterRoutes);
 app.use('/api', shippingRoutes);
+app.use('/api', settingsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
