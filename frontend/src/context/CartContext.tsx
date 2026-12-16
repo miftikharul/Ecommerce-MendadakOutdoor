@@ -8,6 +8,7 @@ export interface CartProductInput {
   price: number;
   quantity?: number;
   variant?: string;
+  variantId?: string;
   weight?: number;
   image?: string;
 }
@@ -18,16 +19,21 @@ export interface CartItem {
   price: number;
   quantity: number;
   variant: string;
+  variantId?: string;
   weight: number;
   image: string;
 }
+
+// Identitas satu baris keranjang: produk yang sama dengan varian berbeda adalah baris berbeda.
+export const getCartKey = (item: Pick<CartItem, 'id' | 'variant' | 'variantId'>): string =>
+  `${item.id}:${item.variantId ?? item.variant}`;
 
 interface CartContextType {
   cart: CartItem[];
   addToCart: (product: CartProductInput, quantity?: number, variant?: string) => void;
   buyNow: (product: CartProductInput, quantity?: number, variant?: string) => void;
-  removeFromCart: (id: string | number, variant?: string) => void;
-  updateQuantity: (id: string | number, quantity: number, variant?: string) => void;
+  removeFromCart: (key: string) => void;
+  updateQuantity: (key: string, quantity: number) => void;
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
@@ -61,15 +67,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const resolvedPrice = typeof product.price === 'number' && !Number.isNaN(product.price) ? product.price : 0;
     const resolvedWeight = typeof product.weight === 'number' && !Number.isNaN(product.weight) ? product.weight : 1000;
 
+    const key = getCartKey({ id: product.id, variant: resolvedVariant, variantId: product.variantId });
+
     setCart((prev) => {
-      const existingIndex = prev.findIndex(
-        (item) => item.id === product.id && item.variant === resolvedVariant
-      );
+      const existingIndex = prev.findIndex((item) => getCartKey(item) === key);
       if (existingIndex > -1) {
         const updated = [...prev];
         updated[existingIndex] = {
           ...updated[existingIndex],
           quantity: updated[existingIndex].quantity + resolvedQty,
+          // Harga terbaru dipakai bila diskon berubah sejak item pertama dimasukkan.
+          price: resolvedPrice,
+          weight: resolvedWeight,
         };
         return updated;
       }
@@ -82,6 +91,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           price: resolvedPrice,
           quantity: resolvedQty,
           variant: resolvedVariant,
+          variantId: product.variantId,
           weight: resolvedWeight,
           image: product.image || '',
         },
@@ -102,20 +112,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         price: resolvedPrice,
         quantity: resolvedQty,
         variant: resolvedVariant,
+        variantId: product.variantId,
         weight: resolvedWeight,
         image: product.image || '',
       },
     ]);
   };
 
-  const removeFromCart = (id: string | number, variant = 'Standard') => {
-    setCart((prev) => prev.filter((item) => !(item.id === id && item.variant === variant)));
+  const removeFromCart = (key: string) => {
+    setCart((prev) => prev.filter((item) => getCartKey(item) !== key));
   };
 
-  const updateQuantity = (id: string | number, quantity: number, variant = 'Standard') => {
+  const updateQuantity = (key: string, quantity: number) => {
     const safeQty = typeof quantity === 'number' && !Number.isNaN(quantity) ? Math.max(0, quantity) : 1;
     setCart((prev) =>
-      prev.map((item) => (item.id === id && item.variant === variant ? { ...item, quantity: safeQty } : item))
+      prev.map((item) => (getCartKey(item) === key ? { ...item, quantity: safeQty } : item))
     );
   };
 

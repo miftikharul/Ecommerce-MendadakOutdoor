@@ -12,6 +12,11 @@ import Footer from "@/components/Footer";
 import Toast from "@/components/Toast";
 import { fetchApi } from "@/utils/api";
 import { useCart } from "@/context/CartContext";
+import { useSiteSettings } from "@/context/SiteSettingsContext";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+
+// Nomor cadangan bila pengaturan situs belum bisa dimuat.
+const FALLBACK_ADMIN_PHONE = "6281225530033";
 
 interface CheckoutCartItem {
   id: string;
@@ -20,6 +25,7 @@ interface CheckoutCartItem {
   quantity: number;
   weight?: number;
   variant?: string;
+  variantId?: string;
 }
 
 interface LocationOption {
@@ -55,6 +61,7 @@ const getServerMountSnapshot = () => false;
 
 export default function CheckoutPage() {
   const { clearCart } = useCart();
+  const { settings } = useSiteSettings();
 
   const isMounted = useSyncExternalStore(
     subscribeToMount,
@@ -219,6 +226,7 @@ export default function CheckoutPage() {
           productId: item.id,
           quantity: Number(item.quantity),
           variant: item.variant || "Standard",
+          variantId: item.variantId,
         })),
       };
 
@@ -257,7 +265,7 @@ export default function CheckoutPage() {
   };
 
   if (confirmedOrder) {
-    const adminPhone = "6281225530033";
+    const adminPhone = settings?.whatsappNumber ?? FALLBACK_ADMIN_PHONE;
 
     const waMessage = `Halo Admin Mendadak Outdoor, saya ingin konfirmasi pembayaran untuk pesanan Kode: *${confirmedOrder.orderCode}*.\n\nTotal Transfer: *Rp ${confirmedOrder.total.toLocaleString("id-ID")}*\nNama: ${confirmedOrder.name}\nKurir: ${confirmedOrder.courier} (${confirmedOrder.service})\n\n[Bukti transfer dilampirkan]`;
 
@@ -318,7 +326,7 @@ export default function CheckoutPage() {
 
               <div className="pt-2 flex flex-col sm:flex-row gap-3">
                 <a
-                  href={`https://wa.me/${adminPhone}?text=${encodeURIComponent(waMessage)}`}
+                  href={buildWhatsAppUrl(adminPhone, waMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
