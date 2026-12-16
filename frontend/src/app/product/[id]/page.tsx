@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ShoppingBag, Heart, ArrowLeft, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_URL } from '@/lib/api';
+import type { ProductVariant } from '@/types';
 
 interface ProductDetail {
   id: string;
@@ -21,7 +22,7 @@ interface ProductDetail {
   image?: string | null;
   images?: string[] | null;
   variant?: string | null;
-  variants?: string[] | null;
+  variants?: ProductVariant[];
   category?: { name?: string } | string | null;
 }
 
@@ -63,9 +64,8 @@ function ProductDetailContent({ productId }: { productId: string }) {
         if (productData && productData.id) {
           setProduct(productData);
 
-          const normalizedVariants: string[] = Array.isArray(productData.variants)
-            ? productData.variants.filter((v): v is string => Boolean(v))
-            : typeof productData.variant === 'string' && productData.variant.trim() !== ''
+          const normalizedVariants: string[] =
+            typeof productData.variant === 'string' && productData.variant.trim() !== ''
               ? [productData.variant.trim()]
               : [];
 
@@ -110,9 +110,6 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   const variants = useMemo(() => {
     if (!product) return [] as string[];
-    if (Array.isArray(product.variants) && product.variants.length > 0) {
-      return product.variants.filter((v): v is string => Boolean(v));
-    }
     if (typeof product.variant === 'string' && product.variant.trim() !== '') {
       return [product.variant.trim()];
     }
