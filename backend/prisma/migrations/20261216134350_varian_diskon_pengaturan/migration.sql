@@ -1,9 +1,6 @@
 -- AlterTable
 ALTER TABLE "OrderItem" ADD COLUMN     "variantId" TEXT;
 
--- AlterTable
-ALTER TABLE "Product" ADD COLUMN     "discountPercent" DOUBLE PRECISION;
-
 -- CreateTable
 CREATE TABLE "ProductVariant" (
     "id" TEXT NOT NULL,
