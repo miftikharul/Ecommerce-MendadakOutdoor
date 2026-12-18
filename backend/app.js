@@ -14,6 +14,10 @@ const settingsRoutes = require('./routes/settings.routes');
 
 const app = express();
 
+// Backend berjalan di belakang satu proxy (Nginx), jadi IP klien dibaca dari X-Forwarded-For.
+// Tanpa ini semua pengunjung dihitung sebagai satu IP oleh rate limiter.
+app.set('trust proxy', 1);
+
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
