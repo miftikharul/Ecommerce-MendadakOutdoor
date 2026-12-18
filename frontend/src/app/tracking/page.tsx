@@ -164,27 +164,27 @@ export default function TrackingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
+    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
       <div>
         <Navbar />
 
         <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-          <div className="text-xs text-slate-400 flex items-center space-x-2">
-            <Link href="/" className="hover:text-orange-400 transition">
+          <div className="text-xs text-slate-500 flex items-center space-x-2">
+            <Link href="/" className="hover:text-orange-600 transition">
               Katalog
             </Link>
             <span>/</span>
-            <span className="font-bold text-slate-200">
+            <span className="font-bold text-slate-700">
               Lacak Status Pesanan
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-black text-white">
+              <h1 className="text-2xl font-black text-slate-900">
                 Lacak Pengiriman & Pesanan
               </h1>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Cek status pesanan lokal atau lacak resi (AWB) ekspedisi
                 real-time.
               </p>
@@ -192,15 +192,15 @@ export default function TrackingPage() {
 
             <Link
               href="/"
-              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-400 hover:text-orange-400 transition shrink-0"
+              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-orange-600 transition shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Kembali Belanja</span>
             </Link>
           </div>
 
-          <div className="bg-[#1e293b] p-6 rounded-3xl border border-gray-800 shadow-sm space-y-4">
-            <div className="flex gap-2 border-b border-gray-800 pb-3">
+          <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
+            <div className="flex gap-2 border-b border-gray-200 pb-3">
               <button
                 type="button"
                 onClick={() => {
@@ -212,7 +212,7 @@ export default function TrackingPage() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   searchType === 'local'
                     ? 'bg-orange-600 text-white'
-                    : 'bg-[#0f172a] text-slate-400 hover:text-white'
+                    : 'bg-gray-50 text-slate-500 hover:text-slate-900'
                 }`}
               >
                 Cari Pesanan Lokal (Kode + No. WA)
@@ -229,7 +229,7 @@ export default function TrackingPage() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   searchType === 'live'
                     ? 'bg-orange-600 text-white'
-                    : 'bg-[#0f172a] text-slate-400 hover:text-white'
+                    : 'bg-gray-50 text-slate-500 hover:text-slate-900'
                 }`}
               >
                 Lacak Resi Kurir (AWB Live)
@@ -239,7 +239,7 @@ export default function TrackingPage() {
             <form onSubmit={handleTracking} className="space-y-4">
               {searchType === 'live' && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300 block">
+                  <label className="text-xs font-bold text-slate-600 block">
                     Pilih Ekspedisi
                   </label>
 
@@ -252,7 +252,7 @@ export default function TrackingPage() {
                         className={`py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
                           selectedCourier === c.id
                             ? 'bg-orange-600 text-white border-orange-500 shadow-sm'
-                            : 'bg-[#0f172a] text-slate-300 border-gray-700 hover:bg-gray-800'
+                            : 'bg-gray-50 text-slate-600 border-gray-300 hover:bg-gray-100'
                         }`}
                       >
                         {c.name}
@@ -265,7 +265,7 @@ export default function TrackingPage() {
               {searchType === 'local' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300 block">
+                    <label className="text-xs font-bold text-slate-600 block">
                       Kode Pesanan
                     </label>
 
@@ -274,12 +274,12 @@ export default function TrackingPage() {
                       placeholder="Contoh: MO-260330-0001"
                       value={orderCode}
                       onChange={(e) => setOrderCode(e.target.value)}
-                      className="w-full bg-[#0f172a] border border-gray-700 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-white placeholder-slate-500"
+                      className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-300 block">
+                    <label className="text-xs font-bold text-slate-600 block">
                       Nomor WhatsApp
                     </label>
 
@@ -288,13 +288,13 @@ export default function TrackingPage() {
                       placeholder="Contoh: 08123456789"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-[#0f172a] border border-gray-700 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-white placeholder-slate-500"
+                      className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
                     />
                   </div>
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-300 block">
+                  <label className="text-xs font-bold text-slate-600 block">
                     Nomor Resi (AWB)
                   </label>
 
@@ -303,7 +303,7 @@ export default function TrackingPage() {
                     placeholder="Masukkan nomor AWB kurir..."
                     value={orderCode}
                     onChange={(e) => setOrderCode(e.target.value)}
-                    className="w-full bg-[#0f172a] border border-gray-700 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-white placeholder-slate-500"
+                    className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
                   />
                 </div>
               )}
@@ -322,53 +322,53 @@ export default function TrackingPage() {
           </div>
 
           {errorMessage && (
-            <div className="bg-red-950/50 border border-red-800 text-red-300 p-4 rounded-2xl text-xs font-medium text-center">
+            <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-xs font-medium text-center">
               {errorMessage}
             </div>
           )}
 
           {localOrder && (
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-white">
+              <h3 className="text-sm font-bold text-slate-900">
                 Hasil Pencarian Pesanan
               </h3>
 
-              <div className="bg-[#1e293b] rounded-3xl border border-gray-800 p-6 space-y-4 shadow-sm">
-                <div className="flex justify-between items-center pb-3 border-b border-gray-800 text-xs">
+              <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4 shadow-sm">
+                <div className="flex justify-between items-center pb-3 border-b border-gray-200 text-xs">
                   <div>
-                    <span className="text-orange-400 font-mono font-bold text-sm">
+                    <span className="text-orange-600 font-mono font-bold text-sm">
                       {localOrder.orderCode}
                     </span>
 
-                    <p className="text-slate-400 text-[11px]">
+                    <p className="text-slate-500 text-[11px]">
                       Dibuat:{' '}
                       {new Date(localOrder.createdAt).toLocaleString('id-ID')}
                     </p>
                   </div>
 
-                  <span className="px-3 py-1 bg-orange-950 text-orange-400 border border-orange-900 rounded-xl font-bold uppercase">
+                  <span className="px-3 py-1 bg-orange-50 text-orange-600 border border-orange-200 rounded-xl font-bold uppercase">
                     Status: {localOrder.status}
                   </span>
                 </div>
 
-                <div className="bg-[#0f172a] p-4 rounded-2xl text-xs space-y-2">
-                  <p className="text-slate-400">
+                <div className="bg-gray-50 p-4 rounded-2xl text-xs space-y-2">
+                  <p className="text-slate-500">
                     No. Resi Kurir (AWB):{' '}
-                    <strong className="text-emerald-400 font-mono">
+                    <strong className="text-emerald-600 font-mono">
                       {localOrder.trackingNumber || 'Belum diinput admin'}
                     </strong>
                   </p>
 
-                  <p className="text-slate-400">
+                  <p className="text-slate-500">
                     Total Tagihan:{' '}
-                    <strong className="text-orange-400 font-mono">
+                    <strong className="text-orange-600 font-mono">
                       Rp {localOrder.totalPrice?.toLocaleString('id-ID')}
                     </strong>
                   </p>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-bold text-white mb-2">
+                  <h4 className="text-xs font-bold text-slate-900 mb-2">
                     Item Belanja:
                   </h4>
 
@@ -376,17 +376,17 @@ export default function TrackingPage() {
                     {localOrder.items?.map((item, idx) => (
                       <div
                         key={idx}
-                        className="flex justify-between items-center text-xs bg-[#0f172a]/60 px-3 py-2 rounded-xl border border-gray-800"
+                        className="flex justify-between items-center text-xs bg-gray-50/60 px-3 py-2 rounded-xl border border-gray-200"
                       >
-                        <span className="text-slate-200">
+                        <span className="text-slate-700">
                           {item.productName}{' '}
-                          <span className="text-slate-400">
+                          <span className="text-slate-500">
                             ({item.variant})
                           </span>{' '}
                           x{item.quantity}
                         </span>
 
-                        <span className="font-mono text-orange-400">
+                        <span className="font-mono text-orange-600">
                           Rp{' '}
                           {(item.price * item.quantity).toLocaleString('id-ID')}
                         </span>
@@ -399,28 +399,28 @@ export default function TrackingPage() {
           )}
 
           {trackingData && (
-            <div className="bg-[#1e293b] rounded-3xl border border-gray-800 p-6 space-y-6 shadow-sm">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-gray-800 gap-3">
+            <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-6 shadow-sm">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-gray-200 gap-3">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span className="text-xs font-bold bg-orange-950 text-orange-400 px-2.5 py-1 rounded-lg uppercase border border-orange-900/50">
+                    <span className="text-xs font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-lg uppercase border border-orange-200">
                       {trackingData.summary?.courier}
                     </span>
 
-                    <span className="text-xs font-mono font-bold text-slate-200">
+                    <span className="text-xs font-mono font-bold text-slate-700">
                       AWB: {trackingData.summary?.waybill}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2 bg-emerald-950/50 border border-emerald-800 text-emerald-300 px-3 py-1.5 rounded-xl text-xs font-bold">
+                <div className="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-bold">
                   <Clock className="w-3.5 h-3.5" />
                   <span>Status: {trackingData.summary?.status}</span>
                 </div>
               </div>
 
               <div className="space-y-4 pt-2">
-                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                   Riwayat Perjalanan Kurir
                 </h4>
 
@@ -428,7 +428,7 @@ export default function TrackingPage() {
                   {trackingData.history?.map((item, idx) => (
                     <div key={idx} className="relative">
                       <span
-                        className={`absolute -left-[31px] top-0 w-4 h-4 rounded-full border-4 border-[#1e293b] ${
+                        className={`absolute -left-[31px] top-0 w-4 h-4 rounded-full border-4 border-gray-200 ${
                           idx === 0
                             ? 'bg-emerald-500 shadow-sm'
                             : 'bg-slate-600'
@@ -436,22 +436,22 @@ export default function TrackingPage() {
                       />
 
                       <div className="space-y-0.5">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded text-slate-400 bg-[#0f172a]">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded text-slate-500 bg-gray-50">
                           {item.date}
                         </span>
 
                         <p
                           className={`font-semibold mt-1 ${
                             idx === 0
-                              ? 'text-white font-bold'
-                              : 'text-slate-300'
+                              ? 'text-slate-900 font-bold'
+                              : 'text-slate-600'
                           }`}
                         >
                           {item.desc}
                         </p>
 
                         {item.location && (
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-[10px] text-slate-500">
                             Lokasi: {item.location}
                           </p>
                         )}

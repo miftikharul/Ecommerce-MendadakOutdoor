@@ -71,7 +71,7 @@ export default function AdminProducts({
 }: AdminProductsProps) {
   return (
     <div className="space-y-6">
-      <div className="bg-[#1e293b] p-5 rounded-xl border border-gray-800">
+      <div className="bg-white p-5 rounded-xl border border-gray-200">
         <div className="flex justify-between items-center mb-3">
           <h2 className="text-xs font-bold uppercase">
             {editingId ? 'Edit Produk' : 'Tambah Produk Baru'}
@@ -81,7 +81,7 @@ export default function AdminProducts({
             <button
               type="button"
               onClick={onReset}
-              className="text-[11px] text-gray-400 hover:text-white cursor-pointer"
+              className="text-[11px] text-slate-500 hover:text-slate-900 cursor-pointer"
             >
               Batal Edit
             </button>
@@ -95,7 +95,7 @@ export default function AdminProducts({
             onChange={(e) => onNameChange(e.target.value)}
             placeholder="Nama Produk"
             required
-            className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+            className="w-full bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
           />
 
           <div className="grid grid-cols-3 gap-3">
@@ -105,7 +105,7 @@ export default function AdminProducts({
               onChange={(e) => onPriceChange(e.target.value)}
               placeholder="Harga (Rp)"
               required
-              className="bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+              className="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
             />
 
             <input
@@ -114,7 +114,7 @@ export default function AdminProducts({
               onChange={(e) => onStockChange(e.target.value)}
               placeholder="Stok"
               required
-              className="bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+              className="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
             />
 
             <input
@@ -123,19 +123,19 @@ export default function AdminProducts({
               onChange={(e) => onWeightChange(e.target.value)}
               placeholder="Berat (gram)"
               required
-              className="bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+              className="bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-gray-400 mb-1">
+              <label className="block text-slate-500 mb-1">
                 Varian
               </label>
               <select
                 value={variant}
                 onChange={(e) => onVariantChange(e.target.value)}
-                className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+                className="w-full bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
               >
                 {['Standard', 'Aksesoris', 'Tenda', 'Meja', 'Kompor', 'Lampu'].map(
                   (item) => (
@@ -148,13 +148,13 @@ export default function AdminProducts({
             </div>
 
             <div>
-              <label className="block text-gray-400 mb-1">
+              <label className="block text-slate-500 mb-1">
                 Kategori
               </label>
               <select
                 value={categoryId}
                 onChange={(e) => onCategoryChange(e.target.value)}
-                className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+                className="w-full bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
               >
                 <option value="">Pilih Kategori...</option>
                 {categories.map((category) => (
@@ -167,13 +167,13 @@ export default function AdminProducts({
           </div>
 
           <div>
-            <label className="block text-gray-400 mb-1">
+            <label className="block text-slate-500 mb-1">
               Brand
             </label>
             <select
               value={brandId}
               onChange={(e) => onBrandChange(e.target.value)}
-              className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+              className="w-full bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
             >
               <option value="">Pilih Brand...</option>
               {brands.map((brand) => (
@@ -189,7 +189,7 @@ export default function AdminProducts({
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder="Deskripsi..."
             rows={2}
-            className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+            className="w-full bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
           />
 
           <div className="space-y-1">
@@ -199,7 +199,7 @@ export default function AdminProducts({
               accept="image/*"
               multiple
               onChange={onImageFilesChange}
-              className="w-full text-gray-400"
+              className="w-full text-slate-500"
             />
 
             {imageFiles.length > 0 && (
@@ -224,7 +224,7 @@ export default function AdminProducts({
         </form>
       </div>
 
-      <div className="bg-[#1e293b] p-5 rounded-xl border border-gray-800 space-y-2">
+      <div className="bg-white p-5 rounded-xl border border-gray-200 space-y-2">
         <h2 className="text-xs font-bold uppercase mb-3">
           Daftar Produk ({products.length})
         </h2>
@@ -232,13 +232,13 @@ export default function AdminProducts({
         {products.map((product) => (
           <div
             key={product.id}
-            className="flex flex-wrap justify-between items-center gap-3 bg-[#0f172a] p-3 rounded-lg border border-gray-800 text-xs"
+            className="flex flex-wrap justify-between items-center gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200 text-xs"
           >
             <div>
-              <span className="font-bold text-white">
+              <span className="font-bold text-slate-900">
                 {product.name}
               </span>
-              <span className="text-gray-400 ml-2">
+              <span className="text-slate-500 ml-2">
                 ({product.variant})
               </span>
 
@@ -282,3 +282,4 @@ export default function AdminProducts({
     </div>
   );
 }
+

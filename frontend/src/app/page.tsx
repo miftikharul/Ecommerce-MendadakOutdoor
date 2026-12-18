@@ -18,20 +18,17 @@ async function getProducts() {
 
 async function CatalogWrapper() {
   await connection();
-
   const products = await getProducts();
-
   return <CatalogContainer initialProducts={products} />;
 }
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
-      {/* Bungkus dengan Suspense sesuai instruksi error Next.js */}
+    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
       <div className="max-w-7xl mx-auto px-6 py-6 w-full">
         <Suspense
           fallback={
-            <div className="text-center py-20 text-slate-400">
+            <div className="text-center py-20 text-gray-400">
               Memuat katalog perlengkapan...
             </div>
           }
@@ -40,11 +37,10 @@ export default function HomePage() {
         </Suspense>
       </div>
 
-      {/* Footer (Server Rendered) */}
-      <footer className="bg-[#0f172a] text-gray-400 py-10 px-6 mt-16 border-t border-gray-800 text-sm">
+      <footer className="bg-[#14243A] text-gray-300 py-10 px-6 mt-16 border-t border-[#263A52] text-sm">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
-            <div className="bg-white px-4 py-2 rounded-xl inline-block mb-3 shadow-md">
+            <div className="bg-white px-4 py-2 rounded-xl inline-block mb-3 border border-gray-100">
               <img
                 src="logo.jpeg"
                 alt="Mendadak Outdoor"
@@ -56,60 +52,31 @@ export default function HomePage() {
               outdoor dengan kualitas peralatan terjamin standar ekspedisi.
             </p>
           </div>
+
           <div>
             <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
               NAVIGASI
             </h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <Link href="/" className="hover:text-white transition">
-                  Katalog Utama
-                </Link>
-              </li>
-              <li>
-                <Link href="/cart" className="hover:text-white transition">
-                  Keranjang Belanja
-                </Link>
-              </li>
-              <li>
-                <Link href="/tracking" className="hover:text-white transition">
-                  Cek Resi Pesanan
-                </Link>
-              </li>
-              <li>
-                <Link href="/wishlist" className="hover:text-white transition">
-                  Wishlist Favorit
-                </Link>
-              </li>
+              <li><Link href="/" className="hover:text-orange-400 transition">Katalog Utama</Link></li>
+              <li><Link href="/cart" className="hover:text-orange-400 transition">Keranjang Belanja</Link></li>
+              <li><Link href="/tracking" className="hover:text-orange-400 transition">Cek Resi Pesanan</Link></li>
+              <li><Link href="/wishlist" className="hover:text-orange-400 transition">Wishlist Favorit</Link></li>
             </ul>
           </div>
+
           <div>
             <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
               KATEGORI PERALATAN
             </h4>
             <ul className="space-y-2 text-xs">
-              <li>
-                <span className="hover:text-white transition cursor-pointer">
-                  Tenda & Shelter
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-white transition cursor-pointer">
-                  Meja & Kursi Lipat
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-white transition cursor-pointer">
-                  Kompor & Portable
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-white transition cursor-pointer">
-                  Lampu & Lentera
-                </span>
-              </li>
+              <li>Tenda & Shelter</li>
+              <li>Meja & Kursi Lipat</li>
+              <li>Kompor & Portable</li>
+              <li>Lampu & Lentera</li>
             </ul>
           </div>
+
           <div>
             <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
               HUBUNGI KAMI

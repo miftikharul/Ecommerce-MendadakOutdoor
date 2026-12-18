@@ -420,7 +420,7 @@ export default function AdminPage() {
   // Loading Screen
   if (!isMounted) {
     return (
-      <main className="min-h-screen bg-[#0b132b] text-slate-400 flex items-center justify-center text-xs">
+      <main className="min-h-screen bg-white text-slate-500 flex items-center justify-center text-xs">
         Memeriksa sesi...
       </main>
     );
@@ -429,7 +429,7 @@ export default function AdminPage() {
   // Login Screen
   if (!isAuthenticated) {
     return (
-      <main className="min-h-screen bg-[#0b132b] text-slate-100">
+      <main className="min-h-screen bg-white text-slate-900">
         <AdminLogin
           email={email}
           password={password}
@@ -449,7 +449,7 @@ export default function AdminPage() {
 
   // Dashboard
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 p-6 md:p-8">
+    <main className="min-h-screen bg-white text-slate-900 p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         <AdminHeader
           activeTab={activeTab}
@@ -540,7 +540,7 @@ export default function AdminPage() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
-            className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#1C2541] p-6 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2
@@ -550,7 +550,7 @@ export default function AdminPage() {
               Konfirmasi Penghapusan
             </h2>
 
-            <p className="mt-3 text-sm text-slate-300">
+            <p className="mt-3 text-sm text-slate-600">
               Yakin ingin menghapus {deleteTarget.type}{" "}
               <span className="font-bold text-white">
                 &quot;{deleteTarget.name}&quot;
@@ -567,7 +567,7 @@ export default function AdminPage() {
                 type="button"
                 disabled={deleteLoading}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-700 disabled:opacity-50"
+                className="rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-700 disabled:opacity-50"
               >
                 Batal
               </button>

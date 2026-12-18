@@ -127,7 +127,7 @@ export default function CheckoutPage() {
   }, [searchLocation]);
 
   if (!isMounted) {
-    return <main className="min-h-screen bg-[#0b132b]" />;
+    return <main className="min-h-screen bg-white" />;
   }
 
   const totalWeightGram = cartItems.reduce(
@@ -262,55 +262,55 @@ export default function CheckoutPage() {
     const waMessage = `Halo Admin Mendadak Outdoor, saya ingin konfirmasi pembayaran untuk pesanan Kode: *${confirmedOrder.orderCode}*.\n\nTotal Transfer: *Rp ${confirmedOrder.total.toLocaleString("id-ID")}*\nNama: ${confirmedOrder.name}\nKurir: ${confirmedOrder.courier} (${confirmedOrder.service})\n\n[Bukti transfer dilampirkan]`;
 
     return (
-      <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
+      <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
         <div>
           <Navbar />
 
           <div className="max-w-2xl mx-auto px-6 py-12">
-            <div className="bg-[#1e293b] p-8 rounded-3xl border border-gray-800 shadow-lg text-center space-y-6">
+            <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-lg text-center space-y-6">
               <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-2xl font-bold">
                 ✓
               </div>
 
               <div className="space-y-2">
-                <h1 className="text-2xl font-black text-white">
+                <h1 className="text-2xl font-black text-slate-900">
                   Pesanan Berhasil Dibuat!
                 </h1>
 
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   Simpan kode pesanan Anda untuk melacak pengiriman secara
                   real-time.
                 </p>
               </div>
 
-              <div className="bg-[#0f172a] p-4 rounded-2xl border border-gray-800 text-left space-y-3 text-xs">
+              <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 text-left space-y-3 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Kode Pesanan:</span>
+                  <span className="text-slate-500">Kode Pesanan:</span>
 
-                  <span className="font-mono font-bold text-orange-400 text-sm">
+                  <span className="font-mono font-bold text-orange-600 text-sm">
                     {confirmedOrder.orderCode}
                   </span>
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Total Pembayaran:</span>
+                  <span className="text-slate-500">Total Pembayaran:</span>
 
-                  <span className="font-bold text-white">
+                  <span className="font-bold text-slate-900">
                     Rp {confirmedOrder.total.toLocaleString("id-ID")}
                   </span>
                 </div>
               </div>
 
-              <div className="bg-orange-950/30 p-4 rounded-2xl border border-orange-900/50 text-left space-y-2 text-xs">
-                <p className="font-bold text-orange-400">
+              <div className="bg-orange-50 p-4 rounded-2xl border border-orange-200 text-left space-y-2 text-xs">
+                <p className="font-bold text-orange-600">
                   Silakan Transfer Pembayaran ke Rekening Resmi:
                 </p>
 
-                <p className="text-white font-mono text-sm">
+                <p className="text-slate-900 font-mono text-sm">
                   BCA: <strong>7050401027</strong> (a.n. Rosmiyati)
                 </p>
 
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-slate-500 text-[11px]">
                   Kirimkan bukti transfer beserta kode pesanan melalui WhatsApp
                   admin di bawah.
                 </p>
@@ -321,14 +321,14 @@ export default function CheckoutPage() {
                   href={`https://wa.me/${adminPhone}?text=${encodeURIComponent(waMessage)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-slate-900 font-bold py-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Konfirmasi via WhatsApp 🚀</span>
                 </a>
 
                 <Link
                   href="/"
-                  className="bg-gray-800 hover:bg-gray-700 text-slate-300 font-bold py-3 px-6 rounded-xl text-xs transition flex items-center justify-center"
+                  className="bg-gray-100 hover:bg-gray-200 text-slate-600 font-bold py-3 px-6 rounded-xl text-xs transition flex items-center justify-center"
                 >
                   Kembali ke Beranda
                 </Link>
@@ -350,30 +350,30 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
+    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
       <div>
         <Navbar />
 
         <div className="max-w-5xl mx-auto px-6 py-10">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-white">
+            <h1 className="text-2xl font-bold text-slate-900">
               ⚡ Checkout Pesanan
             </h1>
 
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-slate-500">
               Selesaikan pengiriman dan konfirmasi pesanan.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="md:col-span-2 bg-[#1e293b] p-6 rounded-2xl border border-gray-800 shadow-md">
-              <h2 className="text-sm font-bold text-white mb-4 uppercase tracking-wider">
+            <div className="md:col-span-2 bg-white p-6 rounded-2xl border border-gray-200 shadow-md">
+              <h2 className="text-sm font-bold text-slate-900 mb-4 uppercase tracking-wider">
                 Informasi Pengiriman
               </h2>
 
               <form onSubmit={handleCheckoutSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Nama Lengkap
                   </label>
 
@@ -383,12 +383,12 @@ export default function CheckoutPage() {
                     onChange={(e) => setName(e.target.value)}
                     required
                     placeholder="Masukkan nama penerima..."
-                    className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500"
+                    className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Nomor WhatsApp (Aktif)
                   </label>
 
@@ -398,12 +398,12 @@ export default function CheckoutPage() {
                     onChange={(e) => setPhone(e.target.value)}
                     required
                     placeholder="Contoh: 081234567890"
-                    className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500"
+                    className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <div className="relative">
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Cari Kecamatan / Kota Tujuan
                   </label>
 
@@ -416,7 +416,7 @@ export default function CheckoutPage() {
                       setShippingCost(0);
                     }}
                     placeholder="Ketik minimal 3 huruf..."
-                    className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500"
+                    className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500"
                   />
 
                   {selectedDestination && (
@@ -427,7 +427,7 @@ export default function CheckoutPage() {
                   )}
 
                   {locationResults.length > 0 && !selectedDestination && (
-                    <div className="absolute z-10 w-full bg-[#0f172a] border border-gray-700 mt-1 rounded-xl shadow-lg max-h-48 overflow-y-auto">
+                    <div className="absolute z-10 w-full bg-gray-50 border border-gray-300 mt-1 rounded-xl shadow-lg max-h-48 overflow-y-auto">
                       {locationResults.map((loc, idx) => (
                         <div
                           key={idx}
@@ -437,7 +437,7 @@ export default function CheckoutPage() {
                             setLocationResults([]);
                             handleCheckOngkir(loc.id, courier);
                           }}
-                          className="px-4 py-2.5 text-xs text-slate-200 hover:bg-orange-600 hover:text-white cursor-pointer border-b border-gray-800/50"
+                          className="px-4 py-2.5 text-xs text-slate-700 hover:bg-orange-600 hover:text-slate-900 cursor-pointer border-b border-gray-200/50"
                         >
                           {loc.name || loc.label}
                         </div>
@@ -447,7 +447,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Alamat Detail (Jalan, Nomor Rumah, RT/RW)
                   </label>
 
@@ -457,12 +457,12 @@ export default function CheckoutPage() {
                     required
                     rows={2}
                     placeholder="Patokan rumah, nama jalan..."
-                    className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500"
+                    className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Pilih Kurir Ekspedisi
                   </label>
 
@@ -476,7 +476,7 @@ export default function CheckoutPage() {
                         handleCheckOngkir(selectedDestination.id, newCourier);
                       }
                     }}
-                    className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500 cursor-pointer"
+                    className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500 cursor-pointer"
                   >
                     <option value="jne">JNE</option>
                     <option value="jnt">J&T Express</option>
@@ -485,12 +485,12 @@ export default function CheckoutPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Pilih Layanan & Ongkir
                   </label>
 
                   {loadingOngkir ? (
-                    <div className="text-xs text-slate-400 py-2">
+                    <div className="text-xs text-slate-500 py-2">
                       Menghitung ongkir real-time...
                     </div>
                   ) : shippingOptions.length > 0 ? (
@@ -506,7 +506,7 @@ export default function CheckoutPage() {
                         setSelectedService(opt);
                         setShippingCost(opt.price);
                       }}
-                      className="w-full bg-[#0f172a] text-white text-xs px-4 py-2.5 rounded-xl border border-gray-700 focus:outline-none focus:border-orange-500 cursor-pointer"
+                      className="w-full bg-gray-50 text-slate-900 text-xs px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-orange-500 cursor-pointer"
                     >
                       {shippingOptions.map((opt, idx) => (
                         <option key={idx} value={idx}>
@@ -517,7 +517,7 @@ export default function CheckoutPage() {
                       ))}
                     </select>
                   ) : (
-                    <div className="text-xs text-amber-400/80 bg-amber-950/30 p-3 rounded-xl border border-amber-900/50">
+                    <div className="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl border border-amber-200">
                       Pilih lokasi tujuan di atas untuk melihat pilihan ongkir
                       otomatis.
                     </div>
@@ -532,7 +532,7 @@ export default function CheckoutPage() {
                     shippingCost <= 0 ||
                     !selectedService
                   }
-                  className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-xs transition shadow cursor-pointer mt-4"
+                  className="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-slate-900 font-bold py-3 rounded-xl text-xs transition shadow cursor-pointer mt-4"
                 >
                   {loading
                     ? "Memproses Pesanan..."
@@ -543,8 +543,8 @@ export default function CheckoutPage() {
               </form>
             </div>
 
-            <div className="bg-[#1e293b] p-6 rounded-2xl border border-gray-800 shadow-md h-fit space-y-4">
-              <h2 className="text-sm font-bold text-white border-b border-gray-800 pb-3 uppercase tracking-wider">
+            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-md h-fit space-y-4">
+              <h2 className="text-sm font-bold text-slate-900 border-b border-gray-200 pb-3 uppercase tracking-wider">
                 Ringkasan Belanja
               </h2>
 
@@ -555,16 +555,16 @@ export default function CheckoutPage() {
                     className="flex justify-between items-center text-xs"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white line-clamp-1">
+                      <span className="font-bold text-slate-900 line-clamp-1">
                         {item.name}
                       </span>
 
-                      <span className="text-gray-400">
+                      <span className="text-slate-500">
                         ({item.quantity}x)
                       </span>
                     </div>
 
-                    <span className="text-orange-400 font-semibold">
+                    <span className="text-orange-600 font-semibold">
                       Rp{" "}
                       {(Number(item.price) * item.quantity).toLocaleString(
                         "id-ID",
@@ -574,26 +574,26 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              <div className="border-t border-gray-800 pt-3 space-y-2 text-xs">
-                <div className="flex justify-between text-gray-300">
+              <div className="border-t border-gray-200 pt-3 space-y-2 text-xs">
+                <div className="flex justify-between text-slate-600">
                   <span>Total Berat</span>
                   <span>{(totalWeightGram / 1000).toFixed(2)} kg</span>
                 </div>
 
-                <div className="flex justify-between text-gray-300">
+                <div className="flex justify-between text-slate-600">
                   <span>Subtotal Produk</span>
                   <span>Rp {subtotal.toLocaleString("id-ID")}</span>
                 </div>
 
-                <div className="flex justify-between text-gray-300">
+                <div className="flex justify-between text-slate-600">
                   <span>Ongkos Kirim</span>
                   <span>Rp {shippingCost.toLocaleString("id-ID")}</span>
                 </div>
 
-                <div className="flex justify-between text-white font-extrabold text-sm border-t border-gray-800 pt-3">
+                <div className="flex justify-between text-slate-900 font-extrabold text-sm border-t border-gray-200 pt-3">
                   <span>Total Pembayaran</span>
 
-                  <span className="text-orange-400">
+                  <span className="text-orange-600">
                     Rp {total.toLocaleString("id-ID")}
                   </span>
                 </div>

@@ -24,8 +24,8 @@ export default function AdminHeader({
   ];
 
   return (
-    <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-800 pb-4">
-      <h1 className="text-xl font-bold text-white">
+    <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-200 pb-4">
+      <h1 className="text-xl font-bold text-slate-900">
         ⚙️ Panel Admin
       </h1>
 
@@ -37,7 +37,7 @@ export default function AdminHeader({
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-orange-600'
-                : 'bg-[#1e293b]'
+                : 'bg-white'
             }`}
           >
             {tab.label}
@@ -46,14 +46,14 @@ export default function AdminHeader({
 
         <Link
           href="/"
-          className="bg-gray-800 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center"
+          className="bg-gray-100 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center"
         >
           Toko
         </Link>
 
         <button
           onClick={onLogout}
-          className="bg-red-600/80 hover:bg-red-600 px-3 py-1.5 rounded-lg text-xs font-semibold text-white cursor-pointer"
+          className="bg-red-600/80 hover:bg-red-600 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-900 cursor-pointer"
         >
           Keluar
         </button>

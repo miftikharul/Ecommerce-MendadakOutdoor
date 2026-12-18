@@ -31,8 +31,8 @@ export default function AdminMaster({
 }: AdminMasterProps) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-      <div className="bg-[#1e293b] p-5 rounded-xl border border-gray-800 space-y-4">
-        <h2 className="font-bold uppercase text-white">
+      <div className="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
+        <h2 className="font-bold uppercase text-slate-900">
           Kelola Kategori
         </h2>
 
@@ -43,7 +43,7 @@ export default function AdminMaster({
             onChange={(e) => onCategoryNameChange(e.target.value)}
             placeholder="Nama Kategori Baru..."
             required
-            className="flex-1 min-w-0 bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+            className="flex-1 min-w-0 bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
           />
 
           <button
@@ -56,14 +56,14 @@ export default function AdminMaster({
 
         <div className="space-y-2 pt-2 max-h-60 overflow-y-auto">
           {categories.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">
+            <p className="text-slate-500 text-center py-4">
               Belum ada kategori.
             </p>
           ) : (
             categories.map((category) => (
               <div
                 key={category.id}
-                className="bg-[#0f172a] p-3 rounded-lg border border-gray-800 text-white flex justify-between items-center"
+                className="bg-gray-50 p-3 rounded-lg border border-gray-200 text-slate-900 flex justify-between items-center"
               >
                 <span className="font-medium">{category.name}</span>
 
@@ -82,8 +82,8 @@ export default function AdminMaster({
         </div>
       </div>
 
-      <div className="bg-[#1e293b] p-5 rounded-xl border border-gray-800 space-y-4">
-        <h2 className="font-bold uppercase text-white">
+      <div className="bg-white p-5 rounded-xl border border-gray-200 space-y-4">
+        <h2 className="font-bold uppercase text-slate-900">
           Kelola Brand
         </h2>
 
@@ -94,7 +94,7 @@ export default function AdminMaster({
             onChange={(e) => onBrandNameChange(e.target.value)}
             placeholder="Nama Brand Baru..."
             required
-            className="flex-1 min-w-0 bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white"
+            className="flex-1 min-w-0 bg-gray-50 p-2.5 rounded-lg border border-gray-200 text-slate-900"
           />
 
           <button
@@ -107,14 +107,14 @@ export default function AdminMaster({
 
         <div className="space-y-2 pt-2 max-h-60 overflow-y-auto">
           {brands.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">
+            <p className="text-slate-500 text-center py-4">
               Belum ada brand.
             </p>
           ) : (
             brands.map((brand) => (
               <div
                 key={brand.id}
-                className="bg-[#0f172a] p-3 rounded-lg border border-gray-800 text-white flex justify-between items-center"
+                className="bg-gray-50 p-3 rounded-lg border border-gray-200 text-slate-900 flex justify-between items-center"
               >
                 <span className="font-medium">{brand.name}</span>
 

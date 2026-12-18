@@ -121,7 +121,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   if (loading) {
     return (
-      <div className="text-center py-20 text-xs text-slate-400 font-medium">
+      <div className="text-center py-20 text-xs text-slate-500 font-medium">
         Memuat detail produk...
       </div>
     );
@@ -130,9 +130,9 @@ function ProductDetailContent({ productId }: { productId: string }) {
   if (!product) {
     return (
       <div className="max-w-7xl mx-auto px-8 py-16 text-center space-y-4">
-        <h2 className="text-lg font-bold text-white">Produk Tidak Ditemukan</h2>
-        <p className="text-xs text-slate-400">Produk yang kamu cari mungkin sudah dihapus atau tidak tersedia.</p>
-        <Link href="/" className="inline-flex items-center space-x-2 bg-[#1e293b] text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-orange-600 transition border border-gray-800">
+        <h2 className="text-lg font-bold text-slate-900">Produk Tidak Ditemukan</h2>
+        <p className="text-xs text-slate-500">Produk yang kamu cari mungkin sudah dihapus atau tidak tersedia.</p>
+        <Link href="/" className="inline-flex items-center space-x-2 bg-white text-slate-900 px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-orange-600 transition border border-gray-200">
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Katalog</span>
         </Link>
@@ -194,31 +194,31 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   return (
     <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
-      <div className="text-xs text-slate-400 flex items-center space-x-2">
-        <Link href="/" className="hover:text-orange-400 transition">Katalog</Link>
+      <div className="text-xs text-slate-500 flex items-center space-x-2">
+        <Link href="/" className="hover:text-orange-600 transition">Katalog</Link>
         <span>/</span>
         <span className="text-slate-500">{categoryLabel}</span>
         <span>/</span>
-        <span className="font-bold text-slate-200 line-clamp-1">{product.name}</span>
+        <span className="font-bold text-slate-800 line-clamp-1">{product.name}</span>
       </div>
 
       <button
         onClick={() => router.back()}
-        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-400 hover:text-orange-400 transition cursor-pointer"
+        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-orange-600 transition cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Kembali</span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start bg-[#1e293b] p-8 rounded-3xl border border-gray-800 shadow-sm">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start bg-white p-8 rounded-3xl border border-gray-200 shadow-sm">
         <div className="space-y-3">
-          <div className="bg-[#0f172a] rounded-2xl border border-gray-800 h-80 sm:h-96 flex items-center justify-center relative overflow-hidden">
+          <div className="bg-gray-50 rounded-2xl border border-gray-200 h-80 sm:h-96 flex items-center justify-center relative overflow-hidden">
             <button
               onClick={() => toggleWishlist(product)}
-              className="absolute top-4 right-4 w-9 h-9 bg-[#1e293b]/95 backdrop-blur rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition cursor-pointer z-10 border border-gray-700"
+              className="absolute top-4 right-4 w-9 h-9 bg-white/95 backdrop-blur rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition cursor-pointer z-10 border border-gray-300"
               title="Simpan ke Wishlist"
             >
-              <Heart className={`w-4 h-4 ${isWishlisted(product.id) ? 'text-red-500 fill-current' : 'text-slate-300 hover:text-red-400'}`} />
+              <Heart className={`w-4 h-4 ${isWishlisted(product.id) ? 'text-red-500 fill-current' : 'text-slate-600 hover:text-red-400'}`} />
             </button>
 
             {activeImageUrl ? (
@@ -245,7 +245,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
                   className={`w-16 h-16 rounded-xl overflow-hidden border transition shrink-0 cursor-pointer ${
                     activeImageIndex === idx
                       ? 'border-orange-500 ring-2 ring-orange-500/30'
-                      : 'border-gray-800 opacity-75 hover:opacity-100'
+                      : 'border-gray-200 opacity-75 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -264,24 +264,24 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
         <div className="space-y-6">
           <div>
-            <span className="text-xs font-bold text-orange-400 uppercase tracking-wider">
+            <span className="text-xs font-bold text-orange-600 uppercase tracking-wider">
               {categoryLabel}
             </span>
-            <h1 className="text-xl font-black text-white mt-1 leading-snug">{product.name}</h1>
+            <h1 className="text-xl font-black text-slate-900 mt-1 leading-snug">{product.name}</h1>
           </div>
 
-          <div className="bg-[#0f172a] p-4 rounded-2xl border border-gray-800 flex items-baseline space-x-3">
-            <span className="text-2xl font-black text-orange-400 font-mono">Rp {product.price?.toLocaleString('id-ID')}</span>
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 flex items-baseline space-x-3">
+            <span className="text-2xl font-black text-orange-600 font-mono">Rp {product.price?.toLocaleString('id-ID')}</span>
           </div>
 
-          <div className="space-y-2 text-xs text-slate-300 leading-relaxed border-t border-b border-gray-800 py-4">
-            <h3 className="font-bold text-white">Deskripsi Perlengkapan:</h3>
+          <div className="space-y-2 text-xs text-slate-600 leading-relaxed border-t border-b border-gray-200 py-4">
+            <h3 className="font-bold text-slate-900">Deskripsi Perlengkapan:</h3>
             <p>{product.description || 'Peralatan outdoor kualitas premium standar pendakian gunung & camping.'}</p>
           </div>
 
           {variants.length > 0 && (
             <div className="space-y-2">
-              <label className="text-xs font-bold text-white block">Pilih Varian / Tipe:</label>
+              <label className="text-xs font-bold text-slate-900 block">Pilih Varian / Tipe:</label>
               <div className="flex flex-wrap gap-2">
                 {variants.map((v) => (
                   <button
@@ -290,8 +290,8 @@ function ProductDetailContent({ productId }: { productId: string }) {
                     onClick={() => setSelectedVariant(v)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border cursor-pointer ${
                       selectedVariant === v
-                        ? 'bg-orange-600 text-white border-orange-500'
-                        : 'bg-[#0f172a] border-gray-800 text-slate-300 hover:bg-gray-800'
+                        ? 'bg-orange-600 text-slate-900 border-orange-500'
+                        : 'bg-gray-50 border-gray-200 text-slate-600 hover:bg-gray-100'
                     }`}
                   >
                     {v}
@@ -301,31 +301,31 @@ function ProductDetailContent({ productId }: { productId: string }) {
             </div>
           )}
 
-          <div className="text-xs text-slate-300 font-medium">
+          <div className="text-xs text-slate-600 font-medium">
             Stok Tersedia:{' '}
-            <strong className={`font-bold ${isOutOfStock ? 'text-red-400' : 'text-white'}`}>
+            <strong className={`font-bold ${isOutOfStock ? 'text-red-400' : 'text-slate-900'}`}>
               {hasNumericStock ? `${maxStock} unit` : 'Tersedia'}
             </strong>
           </div>
 
           <div className="space-y-4 pt-2">
             <div className="flex items-center space-x-4">
-              <span className="text-xs font-bold text-white">Jumlah:</span>
-              <div className="flex items-center border border-gray-700 rounded-xl px-3 py-1.5 bg-[#0f172a]">
+              <span className="text-xs font-bold text-slate-900">Jumlah:</span>
+              <div className="flex items-center border border-gray-300 rounded-xl px-3 py-1.5 bg-gray-50">
                 <button
                   type="button"
                   onClick={handleDecreaseQty}
                   disabled={isOutOfStock || quantity <= 1}
-                  className="px-2 font-bold text-slate-300 hover:text-orange-400 disabled:opacity-40 text-xs cursor-pointer"
+                  className="px-2 font-bold text-slate-600 hover:text-orange-600 disabled:opacity-40 text-xs cursor-pointer"
                 >
                   -
                 </button>
-                <span className="px-3 text-xs font-bold font-mono text-white">{isOutOfStock ? 0 : quantity}</span>
+                <span className="px-3 text-xs font-bold font-mono text-slate-900">{isOutOfStock ? 0 : quantity}</span>
                 <button
                   type="button"
                   onClick={handleIncreaseQty}
                   disabled={isOutOfStock || (hasNumericStock && quantity >= maxStock)}
-                  className="px-2 font-bold text-slate-300 hover:text-orange-400 disabled:opacity-40 text-xs cursor-pointer"
+                  className="px-2 font-bold text-slate-600 hover:text-orange-600 disabled:opacity-40 text-xs cursor-pointer"
                 >
                   +
                 </button>
@@ -337,7 +337,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock}
-                className="flex-1 bg-orange-600 text-white py-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 hover:bg-orange-500 disabled:bg-gray-700 disabled:text-gray-400 transition shadow-md cursor-pointer"
+                className="flex-1 bg-orange-600 text-slate-900 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 hover:bg-orange-500 disabled:bg-gray-200 disabled:text-gray-500 transition shadow-md cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{isOutOfStock ? 'Stok Habis' : 'Tambah ke Keranjang'}</span>
@@ -345,17 +345,17 @@ function ProductDetailContent({ productId }: { productId: string }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 pt-4 text-[11px] text-slate-400 text-center border-t border-gray-800">
+          <div className="grid grid-cols-3 gap-2 pt-4 text-[11px] text-slate-500 text-center border-t border-gray-200">
             <div className="flex flex-col items-center space-y-1">
-              <ShieldCheck className="w-4 h-4 text-orange-400" />
+              <ShieldCheck className="w-4 h-4 text-orange-600" />
               <span>Garansi Resmi</span>
             </div>
             <div className="flex flex-col items-center space-y-1">
-              <Truck className="w-4 h-4 text-orange-400" />
+              <Truck className="w-4 h-4 text-orange-600" />
               <span>Kirim Cepat</span>
             </div>
             <div className="flex flex-col items-center space-y-1">
-              <RotateCcw className="w-4 h-4 text-orange-400" />
+              <RotateCcw className="w-4 h-4 text-orange-600" />
               <span>100% Original</span>
             </div>
           </div>
@@ -385,13 +385,13 @@ function ProductDetailRoute() {
 
 export default function ProductDetailPage() {
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 flex flex-col justify-between">
+    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
       <div>
         <Navbar />
 
         <Suspense
           fallback={
-            <div className="text-center py-20 text-xs text-slate-400">
+            <div className="text-center py-20 text-xs text-slate-500">
               Memuat produk...
             </div>
           }

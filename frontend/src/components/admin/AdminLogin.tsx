@@ -24,13 +24,13 @@ export default function AdminLogin({
   onSubmit,
 }: AdminLoginProps) {
   return (
-    <main className="min-h-screen bg-[#0b132b] text-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-sm bg-[#1e293b] p-6 rounded-xl border border-gray-800 space-y-5 shadow-xl">
+    <main className="min-h-screen bg-white text-slate-100 flex items-center justify-center p-6">
+      <div className="w-full max-w-sm bg-white p-6 rounded-xl border border-gray-200 space-y-5 shadow-xl">
         <div className="text-center space-y-1">
-          <h1 className="text-lg font-bold text-white">
+          <h1 className="text-lg font-bold text-slate-900">
             🔒 Login Admin
           </h1>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-slate-500">
             Mendadak Outdoor Store
           </p>
         </div>
@@ -43,7 +43,7 @@ export default function AdminLogin({
 
         <form onSubmit={onSubmit} className="space-y-3 text-xs">
           <div>
-            <label className="block text-gray-400 mb-1">
+            <label className="block text-slate-500 mb-1">
               Email Admin
             </label>
             <input
@@ -52,12 +52,12 @@ export default function AdminLogin({
               onChange={(e) => onEmailChange(e.target.value)}
               placeholder="email"
               required
-              className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white focus:outline-none focus:border-orange-500"
+              className="w-full bg-blue-50 p-2.5 rounded-lg border border-blue-200 text-slate-900 focus:outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="block text-gray-400 mb-1">
+            <label className="block text-slate-500 mb-1">
               Password
             </label>
             <input
@@ -66,7 +66,7 @@ export default function AdminLogin({
               onChange={(e) => onPasswordChange(e.target.value)}
               placeholder="Masukkan password admin"
               required
-              className="w-full bg-[#0f172a] p-2.5 rounded-lg border border-gray-700 text-white focus:outline-none focus:border-orange-500"
+              className="w-full bg-blue-50 p-2.5 rounded-lg border border-blue-200 text-slate-900 focus:outline-none focus:border-blue-500"
             />
           </div>
 
@@ -79,10 +79,10 @@ export default function AdminLogin({
           </button>
         </form>
 
-        <div className="text-center pt-2 border-t border-gray-800">
+        <div className="text-center pt-2 border-t border-gray-200">
           <Link
             href="/"
-            className="text-xs text-gray-400 hover:text-white"
+            className="text-xs text-slate-500 hover:text-slate-900"
           >
             ← Kembali ke Toko
           </Link>
