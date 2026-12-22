@@ -8,6 +8,8 @@ import Toast from "@/components/Toast";
 import type { Product } from "@/types";
 import Image from "next/image";
 import { API_URL } from "@/lib/api";
+import { formatRupiah } from "@/lib/format";
+import PriceDisplay from "@/components/PriceDisplay";
 
 interface ProductGridProps {
   products?: Product[];
@@ -64,7 +66,7 @@ export default function ProductGrid({
     addToCart({
       id: product.id,
       name: product.name,
-      price: Number(product.price),
+      price: Number(product.finalPrice ?? product.price),
       weight: Number(product.weight || 1000),
       image: getProductImage(product),
       quantity: 1,
@@ -85,7 +87,7 @@ export default function ProductGrid({
       {
         id: product.id,
         name: product.name,
-        price: Number(product.price),
+        price: Number(product.finalPrice ?? product.price),
         weight: Number(product.weight || 1000),
         image: getProductImage(product),
         quantity: 1,
@@ -127,6 +129,13 @@ export default function ProductGrid({
           {displayProducts.map((product) => {
             const displayImg = getProductImage(product);
             const isFav = isWishlisted(product.id);
+            const stockCount = product.totalStock ?? product.stock;
+            const soldOut = typeof stockCount === "number" && stockCount <= 0;
+            const hasPriceRange =
+              product.hasVariants &&
+              product.minFinalPrice !== undefined &&
+              product.maxFinalPrice !== undefined &&
+              product.minFinalPrice !== product.maxFinalPrice;
 
             return (
               <article
@@ -148,6 +157,12 @@ export default function ProductGrid({
                   onClick={() => router.push(`/product/${product.id}`)}
                   className="h-32 sm:h-36 bg-gray-50 relative overflow-hidden cursor-pointer"
                 >
+                  {product.discountPercent ? (
+                    <span className="absolute top-3 left-3 z-10 rounded-md bg-red-600 px-2 py-1 text-xs font-bold text-white shadow">
+                      -{Math.round(product.discountPercent)}%
+                    </span>
+                  ) : null}
+
                   {displayImg ? (
                     <Image
                       src={displayImg}
@@ -179,32 +194,54 @@ export default function ProductGrid({
                   </div>
 
                   <div className="mt-2.5 pt-2 border-t border-gray-100 flex flex-col gap-1.5">
-                    <span className="font-bold text-orange-600 text-[13px]">
-                      Rp {Number(product.price).toLocaleString("id-ID")}
-                    </span>
+                    {hasPriceRange ? (
+                      <span className="font-bold text-orange-600 text-[13px]">
+                        {formatRupiah(product.minFinalPrice ?? 0)} - {formatRupiah(product.maxFinalPrice ?? 0)}
+                      </span>
+                    ) : (
+                      <PriceDisplay
+                        finalPrice={Number(product.finalPrice ?? product.price)}
+                        originalPrice={Number(product.price)}
+                        discountPercent={product.discountPercent}
+                      />
+                    )}
 
                     <span className="text-[10px] text-slate-500 font-medium">
-                      Stok: {product.stock ?? "10"}
+                      {soldOut ? "Habis" : `Stok: ${stockCount ?? "10"}`}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-3">
+                  {/* Produk bervarian harus dipilih variannya di halaman produk */}
+                  {product.hasVariants ? (
                     <button
                       type="button"
-                      onClick={(e) => handleAddToCart(product, e)}
-                      className="bg-white hover:bg-gray-50 text-slate-700 text-[10px] font-semibold py-1.5 rounded-lg border border-gray-300 transition text-center cursor-pointer"
+                      onClick={() => router.push(`/product/${product.id}`)}
+                      disabled={soldOut}
+                      className="mt-3 w-full bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 disabled:text-slate-400 text-white text-[10px] font-semibold py-1.5 rounded-lg transition text-center shadow-sm cursor-pointer disabled:cursor-not-allowed"
                     >
-                      🛒 +Keranjang
+                      {soldOut ? "Stok Habis" : "Pilih Varian"}
                     </button>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-3">
+                      <button
+                        type="button"
+                        onClick={(e) => handleAddToCart(product, e)}
+                        disabled={soldOut}
+                        className="bg-white hover:bg-gray-50 disabled:opacity-50 text-slate-700 text-[10px] font-semibold py-1.5 rounded-lg border border-gray-300 transition text-center cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        🛒 +Keranjang
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleDirectCheckout(product, e)}
-                      className="bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-semibold py-1.5 rounded-lg transition text-center shadow-sm cursor-pointer"
-                    >
-                      ⚡ Beli
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDirectCheckout(product, e)}
+                        disabled={soldOut}
+                        className="bg-orange-500 hover:bg-orange-600 disabled:bg-gray-200 disabled:text-slate-400 text-white text-[10px] font-semibold py-1.5 rounded-lg transition text-center shadow-sm cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        ⚡ Beli
+                      </button>
+                    </div>
+                  )}
                 </div>
               </article>
             );

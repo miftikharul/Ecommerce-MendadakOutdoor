@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
+import { SiteSettingsProvider } from '@/context/SiteSettingsContext';
+import WhatsAppButton from '@/components/WhatsAppButton';
 
 const jakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -25,7 +28,12 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-[#f8f7f4] text-slate-800 selection:bg-orange-500 selection:text-white">
         <CartProvider>
           <WishlistProvider>
-            {children}
+            <SiteSettingsProvider>
+              {children}
+              <Suspense fallback={null}>
+                <WhatsAppButton />
+              </Suspense>
+            </SiteSettingsProvider>
           </WishlistProvider>
         </CartProvider>
       </body>

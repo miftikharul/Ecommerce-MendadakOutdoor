@@ -4,7 +4,7 @@ import React, { useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { useCart } from '@/context/CartContext';
+import { useCart, getCartKey } from '@/context/CartContext';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -81,7 +81,7 @@ export default function CartPage() {
                   <div className="divide-y divide-gray-100">
                     {cart.map((item) => (
                       <div
-                        key={`${item.id}-${item.variant || 'Standard'}`}
+                        key={getCartKey(item)}
                         className="py-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
                       >
                         <div className="flex gap-4 items-center min-w-0">
@@ -118,9 +118,8 @@ export default function CartPage() {
                             <button
                               onClick={() =>
                                 updateQuantity(
-                                  item.id,
-                                  Math.max(1, item.quantity - 1),
-                                  item.variant
+                                  getCartKey(item),
+                                  Math.max(1, item.quantity - 1)
                                 )
                               }
                               className="px-1.5 font-bold text-xs text-slate-600 hover:text-orange-600 cursor-pointer"
@@ -133,9 +132,8 @@ export default function CartPage() {
                             <button
                               onClick={() =>
                                 updateQuantity(
-                                  item.id,
-                                  item.quantity + 1,
-                                  item.variant
+                                  getCartKey(item),
+                                  item.quantity + 1
                                 )
                               }
                               className="px-1.5 font-bold text-xs text-slate-600 hover:text-orange-600 cursor-pointer"
@@ -152,7 +150,7 @@ export default function CartPage() {
                             </p>
                             <button
                               onClick={() =>
-                                removeFromCart(item.id, item.variant)
+                                removeFromCart(getCartKey(item))
                               }
                               className="text-[11px] text-red-500 hover:text-red-700 flex items-center gap-1 mt-1 ml-auto cursor-pointer"
                             >

@@ -10,6 +10,10 @@ import Link from 'next/link';
 import { ShoppingBag, Heart, ArrowLeft, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_URL } from '@/lib/api';
+import type { ProductVariant } from '@/types';
+import Lightbox from '@/components/Lightbox';
+import PriceDisplay from '@/components/PriceDisplay';
+import { useWhatsAppProduct } from '@/context/SiteSettingsContext';
 
 interface ProductDetail {
   id: string;
@@ -21,7 +25,9 @@ interface ProductDetail {
   image?: string | null;
   images?: string[] | null;
   variant?: string | null;
-  variants?: string[] | null;
+  discountPercent?: number | null;
+  finalPrice?: number;
+  variants?: ProductVariant[];
   category?: { name?: string } | string | null;
 }
 
@@ -43,11 +49,14 @@ function ProductDetailContent({ productId }: { productId: string }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [quantity, setQuantity] = useState<number>(1);
   const [selectedVariant, setSelectedVariant] = useState<string>('');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [lightboxOpen, setLightboxOpen] = useState<boolean>(false);
 
   const { addToCart } = useCart();
   const { toggleWishlist, isWishlisted } = useWishlist();
+  useWhatsAppProduct(product?.name);
 
   useEffect(() => {
     if (!productId) return;
@@ -63,13 +72,17 @@ function ProductDetailContent({ productId }: { productId: string }) {
         if (productData && productData.id) {
           setProduct(productData);
 
-          const normalizedVariants: string[] = Array.isArray(productData.variants)
-            ? productData.variants.filter((v): v is string => Boolean(v))
-            : typeof productData.variant === 'string' && productData.variant.trim() !== ''
+          const normalizedVariants: string[] =
+            typeof productData.variant === 'string' && productData.variant.trim() !== ''
               ? [productData.variant.trim()]
               : [];
 
           setSelectedVariant(normalizedVariants[0] || 'Standard');
+
+          // Varian pertama yang masih ada stoknya terpilih otomatis.
+          const initialVariant =
+            (productData.variants ?? []).find((variant) => variant.stock > 0) ?? productData.variants?.[0];
+          setSelectedVariantId(initialVariant?.id ?? '');
         } else {
           setProduct(null);
         }
@@ -110,9 +123,6 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   const variants = useMemo(() => {
     if (!product) return [] as string[];
-    if (Array.isArray(product.variants) && product.variants.length > 0) {
-      return product.variants.filter((v): v is string => Boolean(v));
-    }
     if (typeof product.variant === 'string' && product.variant.trim() !== '') {
       return [product.variant.trim()];
     }
@@ -145,8 +155,23 @@ function ProductDetailContent({ productId }: { productId: string }) {
       ? product.category.name || 'Kategori'
       : product.category || 'Kategori';
 
-  const hasNumericStock = typeof product.stock === 'number';
- const maxStock = typeof product.stock === 'number' ? Math.max(0, product.stock) : Infinity;
+  const productVariants = product.variants ?? [];
+  const hasProductVariants = productVariants.length > 0;
+  const chosenProductVariant = hasProductVariants
+    ? (productVariants.find((variant) => variant.id === selectedVariantId) ?? null)
+    : null;
+  const unitFinalPrice = chosenProductVariant
+    ? chosenProductVariant.finalPrice
+    : (product.finalPrice ?? product.price);
+  const unitOriginalPrice = chosenProductVariant ? chosenProductVariant.unitPrice : product.price;
+  const availableStock = chosenProductVariant
+    ? chosenProductVariant.stock
+    : hasProductVariants
+      ? 0
+      : product.stock;
+
+  const hasNumericStock = typeof availableStock === 'number';
+  const maxStock = typeof availableStock === 'number' ? Math.max(0, availableStock) : Infinity;
   const isOutOfStock = hasNumericStock && maxStock <= 0;
   const activeImageUrl = galleryImages[activeImageIndex] || galleryImages[0] || '';
 
@@ -171,10 +196,12 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
     const safeQty: number = hasNumericStock ? Math.min(quantity, maxStock) : quantity;
     const finalQty: number = Number(safeQty) || 1;
-    const chosenVariant: string = selectedVariant || product.variant || 'Standard';
-    const finalPrice: number = Number(product.price) || 0;
+    const chosenVariant: string =
+      chosenProductVariant?.name || selectedVariant || product.variant || 'Standard';
+    const finalPrice: number = Number(unitFinalPrice) || 0;
+    const baseWeight = chosenProductVariant ? chosenProductVariant.unitWeight : product.weight;
     const finalWeight: number =
-      typeof product.weight === 'number' && !Number.isNaN(product.weight) ? product.weight : 1000;
+      typeof baseWeight === 'number' && !Number.isNaN(baseWeight) ? baseWeight : 1000;
 
     addToCart(
       {
@@ -184,6 +211,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
         weight: finalWeight,
         image: activeImageUrl,
         variant: chosenVariant,
+        variantId: chosenProductVariant?.id,
       },
       finalQty,
       chosenVariant
@@ -194,6 +222,16 @@ function ProductDetailContent({ productId }: { productId: string }) {
 
   return (
     <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
+      {lightboxOpen && galleryImages.length > 0 && (
+        <Lightbox
+          images={galleryImages}
+          index={Math.min(activeImageIndex, galleryImages.length - 1)}
+          alt={product.name}
+          onClose={() => setLightboxOpen(false)}
+          onIndexChange={setActiveImageIndex}
+        />
+      )}
+
       <div className="text-xs text-slate-500 flex items-center space-x-2">
         <Link href="/" className="hover:text-orange-600 transition">Katalog</Link>
         <span>/</span>
@@ -222,14 +260,21 @@ function ProductDetailContent({ productId }: { productId: string }) {
             </button>
 
             {activeImageUrl ? (
-              <img
-                src={activeImageUrl}
-                alt={`${product.name} - foto ${activeImageIndex + 1}`}
-                onError={() =>
-                  setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))
-                }
-                className="w-full h-full object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label="Perbesar foto"
+                className="w-full h-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
+                <img
+                  src={activeImageUrl}
+                  alt={`${product.name} - foto ${activeImageIndex + 1}`}
+                  onError={() =>
+                    setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))
+                  }
+                  className="w-full h-full object-cover"
+                />
+              </button>
             ) : (
               <div className="text-slate-500 text-xs font-medium">[ Tanpa Foto Produk ]</div>
             )}
@@ -270,8 +315,13 @@ function ProductDetailContent({ productId }: { productId: string }) {
             <h1 className="text-xl font-black text-slate-900 mt-1 leading-snug">{product.name}</h1>
           </div>
 
-          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200 flex items-baseline space-x-3">
-            <span className="text-2xl font-black text-orange-600 font-mono">Rp {product.price?.toLocaleString('id-ID')}</span>
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200">
+            <PriceDisplay
+              size="lg"
+              finalPrice={unitFinalPrice}
+              originalPrice={unitOriginalPrice}
+              discountPercent={product.discountPercent}
+            />
           </div>
 
           <div className="space-y-2 text-xs text-slate-600 leading-relaxed border-t border-b border-gray-200 py-4">
@@ -279,7 +329,42 @@ function ProductDetailContent({ productId }: { productId: string }) {
             <p>{product.description || 'Peralatan outdoor kualitas premium standar pendakian gunung & camping.'}</p>
           </div>
 
-          {variants.length > 0 && (
+          {hasProductVariants && (
+            <div className="space-y-2">
+              <span className="text-xs font-bold text-slate-900 block">Pilih Varian:</span>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pilih varian">
+                {productVariants.map((variant) => {
+                  const soldOut = variant.stock <= 0;
+                  const selected = selectedVariantId === variant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={soldOut}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setQuantity(1);
+                      }}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
+                        soldOut
+                          ? 'bg-gray-50 border-gray-200 text-slate-400 line-through cursor-not-allowed'
+                          : selected
+                            ? 'bg-orange-600 text-slate-900 border-orange-500 cursor-pointer'
+                            : 'bg-gray-50 border-gray-200 text-slate-600 hover:bg-gray-100 cursor-pointer'
+                      }`}
+                    >
+                      {variant.name}
+                      {soldOut && <span className="sr-only"> (habis)</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {!hasProductVariants && variants.length > 0 && (
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-900 block">Pilih Varian / Tipe:</label>
               <div className="flex flex-wrap gap-2">

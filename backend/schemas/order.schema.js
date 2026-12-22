@@ -7,7 +7,8 @@ const checkoutSchema = z.object({
   items: z.array(z.object({
     productId: z.string(),
     quantity: z.number().int().min(1, 'Jumlah minimal 1'),
-    variant: z.string().optional()
+    variant: z.string().optional(),
+    variantId: z.string().optional()
   })).min(1, 'Keranjang belanja kosong'),
   destinationId: z.string().min(1, 'Destinasi pengiriman wajib diisi'),
   courier: z.string().min(1, 'Kurir pengiriman wajib diisi'),
