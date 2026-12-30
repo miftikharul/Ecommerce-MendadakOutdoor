@@ -7,13 +7,17 @@ import Footer from '@/components/Footer';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import Link from 'next/link';
-import { ShoppingBag, Heart, ArrowLeft, ShieldCheck, Truck, RotateCcw } from 'lucide-react';
+import { Heart, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import QuantityStepper from '@/components/QuantityStepper';
 import { API_URL } from '@/lib/api';
-import type { ProductVariant } from '@/types';
+import { formatRupiah, formatWeight } from '@/lib/format';
+import { getRelationName, resolveImageUrl } from '@/lib/product';
+import { buildWhatsAppUrl, DEFAULT_WHATSAPP_MESSAGE, FALLBACK_WHATSAPP_NUMBER } from '@/lib/whatsapp';
+import type { Product, ProductVariant } from '@/types';
 import Lightbox from '@/components/Lightbox';
 import PriceDisplay from '@/components/PriceDisplay';
-import { useWhatsAppProduct } from '@/context/SiteSettingsContext';
+import { useSiteSettings, useWhatsAppProduct } from '@/context/SiteSettingsContext';
 
 interface ProductDetail {
   id: string;
@@ -29,6 +33,7 @@ interface ProductDetail {
   finalPrice?: number;
   variants?: ProductVariant[];
   category?: { name?: string } | string | null;
+  brand?: { name?: string } | string | null;
 }
 
 interface ProductApiResponse {
@@ -37,18 +42,13 @@ interface ProductApiResponse {
   data?: ProductDetail;
 }
 
-const resolveImageUrl = (src?: string | null) => {
-  if (!src) return '';
-  return src.startsWith('http') ? src : `${API_URL}${src}`;
-};
-
 function ProductDetailContent({ productId }: { productId: string }) {
   const router = useRouter();
+  const { settings } = useSiteSettings();
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [quantity, setQuantity] = useState<number>(1);
-  const [selectedVariant, setSelectedVariant] = useState<string>('');
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
@@ -71,13 +71,6 @@ function ProductDetailContent({ productId }: { productId: string }) {
         const productData = raw.data || (raw.id ? raw : null);
         if (productData && productData.id) {
           setProduct(productData);
-
-          const normalizedVariants: string[] =
-            typeof productData.variant === 'string' && productData.variant.trim() !== ''
-              ? [productData.variant.trim()]
-              : [];
-
-          setSelectedVariant(normalizedVariants[0] || 'Standard');
 
           // Varian pertama yang masih ada stoknya terpilih otomatis.
           const initialVariant =
@@ -121,39 +114,21 @@ function ProductDetailContent({ productId }: { productId: string }) {
     return Array.from(new Set(resolved));
   }, [product, brokenImages]);
 
-  const variants = useMemo(() => {
-    if (!product) return [] as string[];
-    if (typeof product.variant === 'string' && product.variant.trim() !== '') {
-      return [product.variant.trim()];
-    }
-    return [];
-  }, [product]);
-
   if (loading) {
-    return (
-      <div className="text-center py-20 text-xs text-slate-500 font-medium">
-        Memuat detail produk...
-      </div>
-    );
+    return <p className="wrap min-h-[70vh] py-16 text-ink-soft">Memuat produk...</p>;
   }
 
   if (!product) {
     return (
-      <div className="max-w-7xl mx-auto px-8 py-16 text-center space-y-4">
-        <h2 className="text-lg font-bold text-slate-900">Produk Tidak Ditemukan</h2>
-        <p className="text-xs text-slate-500">Produk yang kamu cari mungkin sudah dihapus atau tidak tersedia.</p>
-        <Link href="/" className="inline-flex items-center space-x-2 bg-white text-slate-900 px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-orange-600 transition border border-gray-200">
-          <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Katalog</span>
+      <div className="wrap min-h-[56vh] py-10">
+        <h1 className="page-title">Produk tidak ditemukan</h1>
+        <p className="mt-2 max-w-[46ch] text-lg">Produk ini mungkin sudah tidak dijual, atau tautannya salah.</p>
+        <Link href="/" className="btn mt-5">
+          Lihat semua produk
         </Link>
       </div>
     );
   }
-
-  const categoryLabel =
-    typeof product.category === 'object' && product.category !== null
-      ? product.category.name || 'Kategori'
-      : product.category || 'Kategori';
 
   const productVariants = product.variants ?? [];
   const hasProductVariants = productVariants.length > 0;
@@ -175,19 +150,6 @@ function ProductDetailContent({ productId }: { productId: string }) {
   const isOutOfStock = hasNumericStock && maxStock <= 0;
   const activeImageUrl = galleryImages[activeImageIndex] || galleryImages[0] || '';
 
-  const handleIncreaseQty = () => {
-    setQuantity((prev) => {
-      if (hasNumericStock) {
-        return Math.min(prev + 1, Math.max(1, maxStock));
-      }
-      return prev + 1;
-    });
-  };
-
-  const handleDecreaseQty = () => {
-    setQuantity((prev) => Math.max(1, prev - 1));
-  };
-
   const handleAddToCart = () => {
     if (isOutOfStock) {
       toast.error('Stok produk sedang habis.');
@@ -197,7 +159,7 @@ function ProductDetailContent({ productId }: { productId: string }) {
     const safeQty: number = hasNumericStock ? Math.min(quantity, maxStock) : quantity;
     const finalQty: number = Number(safeQty) || 1;
     const chosenVariant: string =
-      chosenProductVariant?.name || selectedVariant || product.variant || 'Standard';
+      chosenProductVariant?.name || product.variant || 'Standard';
     const finalPrice: number = Number(unitFinalPrice) || 0;
     const baseWeight = chosenProductVariant ? chosenProductVariant.unitWeight : product.weight;
     const finalWeight: number =
@@ -212,16 +174,31 @@ function ProductDetailContent({ productId }: { productId: string }) {
         image: activeImageUrl,
         variant: chosenVariant,
         variantId: chosenProductVariant?.id,
+        stock: hasNumericStock ? maxStock : undefined,
       },
       finalQty,
       chosenVariant
     );
 
-    toast.success(`Berhasil menambahkan ${finalQty}x ${product.name} ke keranjang!`);
+    toast.success(`${product.name} masuk keranjang`, {
+      action: { label: 'Lihat keranjang', onClick: () => router.push('/cart') },
+    });
   };
 
+  const saved = isWishlisted(product.id);
+  const saving = unitOriginalPrice - unitFinalPrice;
+  const brandName = getRelationName(product.brand);
+  const categoryName = getRelationName(product.category);
+  const weight = chosenProductVariant ? chosenProductVariant.unitWeight : product.weight;
+  const description = product.description?.trim();
+  const whatsappUrl = buildWhatsAppUrl(
+    settings?.whatsappNumber ?? FALLBACK_WHATSAPP_NUMBER,
+    settings?.whatsappMessage ?? DEFAULT_WHATSAPP_MESSAGE,
+    product.name,
+  );
+
   return (
-    <div className="max-w-7xl mx-auto px-8 py-8 space-y-6">
+    <div className="wrap pt-4 pb-28 lg:pb-16">
       {lightboxOpen && galleryImages.length > 0 && (
         <Lightbox
           images={galleryImages}
@@ -232,74 +209,50 @@ function ProductDetailContent({ productId }: { productId: string }) {
         />
       )}
 
-      <div className="text-xs text-slate-500 flex items-center space-x-2">
-        <Link href="/" className="hover:text-orange-600 transition">Katalog</Link>
-        <span>/</span>
-        <span className="text-slate-500">{categoryLabel}</span>
-        <span>/</span>
-        <span className="font-bold text-slate-800 line-clamp-1">{product.name}</span>
-      </div>
-
-      <button
-        onClick={() => router.back()}
-        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-orange-600 transition cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Kembali</span>
+      <button type="button" onClick={() => router.back()} className="link min-h-11 text-[15px] font-semibold">
+        Kembali
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start bg-white p-8 rounded-3xl border border-gray-200 shadow-sm">
-        <div className="space-y-3">
-          <div className="bg-gray-50 rounded-2xl border border-gray-200 h-80 sm:h-96 flex items-center justify-center relative overflow-hidden">
-            <button
-              onClick={() => toggleWishlist(product)}
-              className="absolute top-4 right-4 w-9 h-9 bg-white/95 backdrop-blur rounded-full flex items-center justify-center shadow-sm hover:scale-105 transition cursor-pointer z-10 border border-gray-300"
-              title="Simpan ke Wishlist"
-            >
-              <Heart className={`w-4 h-4 ${isWishlisted(product.id) ? 'text-red-500 fill-current' : 'text-slate-600 hover:text-red-400'}`} />
-            </button>
-
+      <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+        <div>
+          <div className="grid aspect-square max-h-[600px] w-full place-items-center overflow-hidden rounded-md bg-photo">
             {activeImageUrl ? (
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
                 aria-label="Perbesar foto"
-                className="w-full h-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                className="h-full min-h-0 w-full cursor-zoom-in"
               >
                 <img
                   src={activeImageUrl}
-                  alt={`${product.name} - foto ${activeImageIndex + 1}`}
-                  onError={() =>
-                    setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))
-                  }
-                  className="w-full h-full object-cover"
+                  alt={`${product.name}, foto ${activeImageIndex + 1}`}
+                  onError={() => setBrokenImages((prev) => ({ ...prev, [activeImageUrl]: true }))}
+                  className="h-full w-full object-contain"
                 />
               </button>
             ) : (
-              <div className="text-slate-500 text-xs font-medium">[ Tanpa Foto Produk ]</div>
+              <p className="text-ink-soft">Belum ada foto</p>
             )}
           </div>
 
           {galleryImages.length > 1 && (
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+            <div className="mt-2.5 flex gap-2.5 overflow-x-auto p-[3px]">
               {galleryImages.map((imgUrl, idx) => (
                 <button
                   key={imgUrl}
                   type="button"
+                  aria-label={`Foto ${idx + 1}`}
+                  aria-pressed={activeImageIndex === idx}
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`w-16 h-16 rounded-xl overflow-hidden border transition shrink-0 cursor-pointer ${
-                    activeImageIndex === idx
-                      ? 'border-orange-500 ring-2 ring-orange-500/30'
-                      : 'border-gray-200 opacity-75 hover:opacity-100'
+                  className={`h-[76px] w-[76px] shrink-0 cursor-pointer overflow-hidden rounded-[5px] bg-photo ${
+                    activeImageIndex === idx ? 'ring-3 ring-brand' : 'ring-1 ring-line'
                   }`}
                 >
                   <img
                     src={imgUrl}
-                    alt={`${product.name} thumbnail ${idx + 1}`}
-                    onError={() =>
-                      setBrokenImages((prev) => ({ ...prev, [imgUrl]: true }))
-                    }
-                    className="w-full h-full object-cover"
+                    alt=""
+                    onError={() => setBrokenImages((prev) => ({ ...prev, [imgUrl]: true }))}
+                    className="h-full w-full object-cover"
                   />
                 </button>
               ))}
@@ -307,31 +260,24 @@ function ProductDetailContent({ productId }: { productId: string }) {
           )}
         </div>
 
-        <div className="space-y-6">
-          <div>
-            <span className="text-xs font-bold text-orange-600 uppercase tracking-wider">
-              {categoryLabel}
-            </span>
-            <h1 className="text-xl font-black text-slate-900 mt-1 leading-snug">{product.name}</h1>
-          </div>
+        <div className="lg:sticky lg:top-[88px]">
+          <h1 className="text-[25px] leading-tight font-extrabold tracking-tight text-balance lg:text-4xl">{product.name}</h1>
+          {(brandName || categoryName) && (
+            <p className="mt-2 text-ink-soft">{[brandName, categoryName].filter(Boolean).join(', ')}</p>
+          )}
 
-          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-200">
-            <PriceDisplay
-              size="lg"
-              finalPrice={unitFinalPrice}
-              originalPrice={unitOriginalPrice}
-              discountPercent={product.discountPercent}
-            />
-          </div>
-
-          <div className="space-y-2 text-xs text-slate-600 leading-relaxed border-t border-b border-gray-200 py-4">
-            <h3 className="font-bold text-slate-900">Deskripsi Perlengkapan:</h3>
-            <p>{product.description || 'Peralatan outdoor kualitas premium standar pendakian gunung & camping.'}</p>
+          <div className="mt-4">
+            <PriceDisplay size="lg" finalPrice={unitFinalPrice} originalPrice={unitOriginalPrice} />
+            {saving > 0 && product.discountPercent ? (
+              <p className="text-[15px] font-bold text-brand-deep tabular-nums">
+                Hemat {formatRupiah(saving)} ({Math.round(product.discountPercent)}%)
+              </p>
+            ) : null}
           </div>
 
           {hasProductVariants && (
-            <div className="space-y-2">
-              <span className="text-xs font-bold text-slate-900 block">Pilih Varian:</span>
+            <div className="mt-6">
+              <p className="mb-2 font-bold">Pilih varian</p>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pilih varian">
                 {productVariants.map((variant) => {
                   const soldOut = variant.stock <= 0;
@@ -347,12 +293,12 @@ function ProductDetailContent({ productId }: { productId: string }) {
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border ${
+                      className={`min-h-12 rounded-[5px] px-4 pt-0.5 font-semibold ${
                         soldOut
-                          ? 'bg-gray-50 border-gray-200 text-slate-400 line-through cursor-not-allowed'
+                          ? 'cursor-not-allowed bg-lichen text-ink-soft line-through'
                           : selected
-                            ? 'bg-orange-600 text-slate-900 border-orange-500 cursor-pointer'
-                            : 'bg-gray-50 border-gray-200 text-slate-600 hover:bg-gray-100 cursor-pointer'
+                            ? 'cursor-pointer shadow-[inset_0_0_0_2.5px_var(--color-ink)]'
+                            : 'cursor-pointer shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-lichen'
                       }`}
                     >
                       {variant.name}
@@ -364,87 +310,59 @@ function ProductDetailContent({ productId }: { productId: string }) {
             </div>
           )}
 
-          {!hasProductVariants && variants.length > 0 && (
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-900 block">Pilih Varian / Tipe:</label>
-              <div className="flex flex-wrap gap-2">
-                {variants.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setSelectedVariant(v)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition border cursor-pointer ${
-                      selectedVariant === v
-                        ? 'bg-orange-600 text-slate-900 border-orange-500'
-                        : 'bg-gray-50 border-gray-200 text-slate-600 hover:bg-gray-100'
-                    }`}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="text-xs text-slate-600 font-medium">
-            Stok Tersedia:{' '}
-            <strong className={`font-bold ${isOutOfStock ? 'text-red-400' : 'text-slate-900'}`}>
-              {hasNumericStock ? `${maxStock} unit` : 'Tersedia'}
-            </strong>
+          <div className="mt-6 flex items-center gap-2.5">
+            <QuantityStepper
+              label="Jumlah"
+              value={isOutOfStock ? 0 : quantity}
+              max={hasNumericStock ? maxStock : undefined}
+              onChange={setQuantity}
+            />
+            <button type="button" onClick={handleAddToCart} disabled={isOutOfStock} className="btn hidden flex-1 lg:inline-flex">
+              {isOutOfStock ? 'Stok habis' : 'Tambah ke keranjang'}
+            </button>
           </div>
 
-          <div className="space-y-4 pt-2">
-            <div className="flex items-center space-x-4">
-              <span className="text-xs font-bold text-slate-900">Jumlah:</span>
-              <div className="flex items-center border border-gray-300 rounded-xl px-3 py-1.5 bg-gray-50">
-                <button
-                  type="button"
-                  onClick={handleDecreaseQty}
-                  disabled={isOutOfStock || quantity <= 1}
-                  className="px-2 font-bold text-slate-600 hover:text-orange-600 disabled:opacity-40 text-xs cursor-pointer"
-                >
-                  -
-                </button>
-                <span className="px-3 text-xs font-bold font-mono text-slate-900">{isOutOfStock ? 0 : quantity}</span>
-                <button
-                  type="button"
-                  onClick={handleIncreaseQty}
-                  disabled={isOutOfStock || (hasNumericStock && quantity >= maxStock)}
-                  className="px-2 font-bold text-slate-600 hover:text-orange-600 disabled:opacity-40 text-xs cursor-pointer"
-                >
-                  +
-                </button>
-              </div>
-            </div>
+          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-line mt-2.5 hidden w-full lg:inline-flex">
+            Tanya produk ini di WhatsApp
+          </a>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isOutOfStock}
-                className="flex-1 bg-orange-600 text-slate-900 py-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 hover:bg-orange-500 disabled:bg-gray-200 disabled:text-gray-500 transition shadow-md cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>{isOutOfStock ? 'Stok Habis' : 'Tambah ke Keranjang'}</span>
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            aria-pressed={saved}
+            onClick={() => toggleWishlist(product as Product)}
+            className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold"
+          >
+            <Heart className={`h-[22px] w-[22px] ${saved ? 'fill-brand text-brand-deep' : ''}`} />
+            <span className="link">{saved ? 'Tersimpan di wishlist' : 'Simpan ke wishlist'}</span>
+          </button>
 
-          <div className="grid grid-cols-3 gap-2 pt-4 text-[11px] text-slate-500 text-center border-t border-gray-200">
-            <div className="flex flex-col items-center space-y-1">
-              <ShieldCheck className="w-4 h-4 text-orange-600" />
-              <span>Garansi Resmi</span>
-            </div>
-            <div className="flex flex-col items-center space-y-1">
-              <Truck className="w-4 h-4 text-orange-600" />
-              <span>Kirim Cepat</span>
-            </div>
-            <div className="flex flex-col items-center space-y-1">
-              <RotateCcw className="w-4 h-4 text-orange-600" />
-              <span>100% Original</span>
-            </div>
+          <div className="mt-4 space-y-1.5 border-t border-line pt-4 text-[15px] text-ink-soft">
+            <p>
+              Stok <strong className="text-ink tabular-nums">{hasNumericStock ? `${maxStock} unit` : 'tersedia'}</strong>
+            </p>
+            {typeof weight === 'number' && (
+              <p>
+                Berat kirim <strong className="text-ink">{formatWeight(weight)}</strong>, ongkir dihitung saat checkout
+              </p>
+            )}
           </div>
         </div>
+      </div>
+
+      {description && description !== '-' && (
+        <section className="mt-12 max-w-[72ch]">
+          <h2 className="mb-3 text-2xl font-extrabold tracking-tight">Tentang produk ini</h2>
+          <p className="whitespace-pre-line">{description}</p>
+        </section>
+      )}
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-white px-4 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Tanya produk ini di WhatsApp" className="btn btn-line w-[52px] shrink-0 px-0">
+          <MessageCircle className="h-6 w-6" />
+        </a>
+        <button type="button" onClick={handleAddToCart} disabled={isOutOfStock} className="btn flex-1">
+          {isOutOfStock ? 'Stok habis' : 'Tambah ke keranjang'}
+        </button>
       </div>
     </div>
   );
@@ -470,22 +388,14 @@ function ProductDetailRoute() {
 
 export default function ProductDetailPage() {
   return (
-    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
-      <div>
-        <Navbar />
-
-        <Suspense
-          fallback={
-            <div className="text-center py-20 text-xs text-slate-500">
-              Memuat produk...
-            </div>
-          }
-        >
+    <>
+      <Navbar />
+      <main>
+        <Suspense fallback={<p className="wrap min-h-[70vh] py-16 text-ink-soft">Memuat produk...</p>}>
           <ProductDetailRoute />
         </Suspense>
-      </div>
-
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

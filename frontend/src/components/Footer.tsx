@@ -1,60 +1,86 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import { useCatalog } from '@/context/CatalogContext';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { STORE_ADDRESS, STORE_EMAIL, STORE_MAP_URL } from '@/lib/store';
+import {
+  buildWhatsAppUrl,
+  DEFAULT_WHATSAPP_MESSAGE,
+  FALLBACK_WHATSAPP_NUMBER,
+  formatWhatsAppNumber,
+} from '@/lib/whatsapp';
+
+// `category` harus sama dengan nama kategori di dashboard admin.
+const CATEGORY_LINKS = [
+  { label: 'Tenda & shelter', category: 'Tenda' },
+  { label: 'Meja & kursi lipat', category: 'Meja' },
+  { label: 'Kompor & portable', category: 'Kompor' },
+  { label: 'Lampu & lentera', category: 'Lampu' },
+];
+
+const linkClass = 'link inline-block py-1.5';
+const headingClass = 'mb-1 font-bold';
 
 export default function Footer() {
+  const { settings } = useSiteSettings();
+  const { showResults } = useCatalog();
+  const whatsappNumber = settings?.whatsappNumber ?? FALLBACK_WHATSAPP_NUMBER;
+  const whatsappMessage = settings?.whatsappMessage ?? DEFAULT_WHATSAPP_MESSAGE;
+
   return (
-    <footer className="bg-[#14243A] text-gray-300 py-10 px-6 mt-16 border-t border-[#263A52] text-sm">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-        <div>
-          <div className="bg-white px-4 py-2 rounded-xl inline-block mb-3 shadow-md">
-            <Image
-              src="/logo.jpeg"
-              alt="Mendadak Outdoor"
-              width={120}
-              height={36}
-              className="h-9 w-auto object-contain"
-            />
-          </div>
-
-          <p className="text-xs text-gray-400">
-            Solusi praktis perlengkapan mendaki, kemping, dan petualangan outdoor dengan kualitas peralatan terjamin standar ekspedisi.
-          </p>
-        </div>
-
-        <div>
-          <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-            NAVIGASI
-          </h4>
-          <ul className="space-y-2 text-xs">
-            <li><Link href="/" className="hover:text-orange-400 transition">Katalog Utama</Link></li>
-            <li><Link href="/cart" className="hover:text-orange-400 transition">Keranjang Belanja</Link></li>
-            <li><Link href="/tracking" className="hover:text-orange-400 transition">Cek Resi Pesanan</Link></li>
-            <li><Link href="/wishlist" className="hover:text-orange-400 transition">Wishlist Favorit</Link></li>
+    <footer className="bg-lichen py-10 text-[15px]">
+      <div className="wrap grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-8">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <h2 className={headingClass}>Mendadak Outdoor</h2>
+          <ul className="max-w-[46ch]">
+            <li>
+              <a href={STORE_MAP_URL} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                {STORE_ADDRESS}
+              </a>
+            </li>
+            <li>
+              <a href={buildWhatsAppUrl(whatsappNumber, whatsappMessage)} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                WhatsApp {formatWhatsAppNumber(whatsappNumber)}
+              </a>
+            </li>
+            <li>
+              <a href={`mailto:${STORE_EMAIL}`} className={`${linkClass} break-all`}>
+                {STORE_EMAIL}
+              </a>
+            </li>
           </ul>
         </div>
 
         <div>
-          <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-            KATEGORI PERALATAN
-          </h4>
-          <ul className="space-y-2 text-xs">
-            <li>Tenda & Shelter</li>
-            <li>Meja & Kursi Lipat</li>
-            <li>Kompor & Portable</li>
-            <li>Lampu & Lentera</li>
+          <h2 className={headingClass}>Belanja</h2>
+          <ul>
+            <li>
+              <Link href="/" scroll={false} onNavigate={() => showResults('')} className={linkClass}>
+                Semua produk
+              </Link>
+            </li>
+            {CATEGORY_LINKS.map(({ label, category }) => (
+              <li key={category}>
+                <Link
+                  href={`/?kategori=${encodeURIComponent(category)}`}
+                  scroll={false}
+                  onNavigate={() => showResults('')}
+                  className={linkClass}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
         <div>
-          <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-            HUBUNGI KAMI
-          </h4>
-          <ul className="space-y-2 text-xs text-gray-300">
-            <li>📍 Jl. Villa Japos Blok H7 No 31, RT.001/RW.015, Paninggilan, Kec. Ciledug, Kota Tangerang Selatan, Banten 15144</li>
-            <li>📞 +62 812-2553-0033</li>
-            <li>✉️ mendadakoutdoorofficial@gmail.com</li>
+          <h2 className={headingClass}>Pesanan</h2>
+          <ul>
+            <li><Link href="/tracking" className={linkClass}>Cek pesanan dan resi</Link></li>
+            <li><Link href="/cart" className={linkClass}>Keranjang</Link></li>
+            <li><Link href="/wishlist" className={linkClass}>Wishlist</Link></li>
           </ul>
         </div>
       </div>

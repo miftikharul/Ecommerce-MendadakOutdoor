@@ -1,74 +1,106 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { Heart, Package, Search, ShoppingCart } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import { useCatalog } from '@/context/CatalogContext';
+import { useWishlist } from '@/context/WishlistContext';
+import { useMounted } from '@/hooks/useMounted';
 
-interface NavbarProps {
-  selectedCategory?: string;
-  onSelectCategory?: (category: string) => void;
-  searchQuery?: string;
-  onSearchChange?: (value: string) => void;
+const navLinkClass =
+  'relative flex min-h-[46px] min-w-11 items-center justify-center gap-2 rounded-[5px] px-2.5 text-[15px] font-semibold hover:bg-lichen lg:px-3';
+
+function Count({ value }: { value: number }) {
+  if (value <= 0) return null;
+  return (
+    <span className="absolute top-0 right-0 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 pt-0.5 text-xs font-extrabold tabular-nums lg:static">
+      {value}
+    </span>
+  );
 }
 
-export default function Navbar({
-  searchQuery = '',
-  onSearchChange,
-}: NavbarProps) {
+// `live` dipakai halaman utama: katalog menyaring hasil selagi pengunjung mengetik.
+export default function Navbar({ live = false }: { live?: boolean }) {
+  const router = useRouter();
+  const mounted = useMounted();
+  const { totalItems } = useCart();
+  const { totalWishlist } = useWishlist();
+  const { searchQuery, setSearchQuery, resetFilters, showResults } = useCatalog();
+  const [draft, setDraft] = useState('');
+
+  const handleSearchSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (live) {
+      showResults(searchQuery);
+      return;
+    }
+
+    const query = draft.trim();
+    if (!query) return;
+
+    showResults(query);
+    setDraft('');
+    router.push('/', { scroll: false });
+  };
+
   return (
-    <header className="bg-white text-slate-800 py-4 px-5 sm:px-6 shadow-sm border-b border-gray-200">
-      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-4">
-        <Link href="/" className="flex items-center gap-2 shrink-0">
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <div className="wrap grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 py-2 lg:grid-cols-[auto_1fr_auto] lg:gap-x-8 lg:py-2.5">
+        <Link
+          href="/"
+          onNavigate={() => {
+            resetFilters();
+            window.scrollTo(0, 0);
+          }}
+          className="w-fit"
+        >
           <Image
             src="/logo.jpeg"
-            alt="Mendadak Outdoor"
-            width={150}
-            height={45}
-            className="h-10 w-auto object-contain"
+            alt="Mendadak Outdoor, ke halaman utama"
+            width={922}
+            height={357}
+            className="h-10 w-auto lg:h-[46px]"
           />
         </Link>
 
-        <div className="w-full lg:w-1/3 relative">
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          className="relative col-span-2 row-start-2 w-full lg:col-span-1 lg:row-start-auto lg:max-w-[460px] lg:justify-self-center"
+        >
           <input
             type="text"
-            placeholder="Cari peralatan outdoor, tenda, kompor..."
-            value={searchQuery}
-            onChange={(e) => onSearchChange?.(e.target.value)}
-            className="w-full bg-gray-50 text-slate-800 placeholder-gray-400 text-sm px-4 py-2.5 rounded-full border border-gray-200 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+            aria-label="Cari produk"
+            placeholder="Cari tenda, meja, merek"
+            value={live ? searchQuery : draft}
+            onChange={(e) => (live ? setSearchQuery : setDraft)(e.target.value)}
+            className="field mt-0 h-[46px] pr-12"
           />
-          <span className="absolute right-4 top-3 text-gray-400">
-            🔍
-          </span>
-        </div>
+          <button type="submit" aria-label="Cari" className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center">
+            <Search className="h-5 w-5" />
+          </button>
+        </form>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-          <Link
-            href="/tracking"
-            className="text-sm text-slate-600 hover:text-orange-600 px-2 py-1.5 transition"
-          >
-            📦 Cek Pesanan
+        <nav aria-label="Menu utama" className="flex items-center gap-0.5 lg:gap-1">
+          <Link href="/tracking" className={navLinkClass}>
+            <Package className="h-[22px] w-[22px]" />
+            <span className="sr-only lg:not-sr-only">Cek pesanan</span>
           </Link>
-
-          <Link
-            href="/wishlist"
-            className="text-sm text-slate-600 hover:text-orange-600 px-2 py-1.5 transition flex items-center gap-1"
-          >
-            ❤️ Wishlist
+          <Link href="/wishlist" className={navLinkClass}>
+            <Heart className="h-[22px] w-[22px]" />
+            <span className="sr-only lg:not-sr-only">Wishlist</span>
+            <Count value={mounted ? totalWishlist : 0} />
           </Link>
-
-          <Link
-            href="/cart"
-            className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-sm transition flex items-center gap-1.5"
-          >
-            🛒 Keranjang
+          <Link href="/cart" className={navLinkClass}>
+            <ShoppingCart className="h-[22px] w-[22px]" />
+            <span className="sr-only lg:not-sr-only">Keranjang</span>
+            <Count value={mounted ? totalItems : 0} />
           </Link>
-
-          <Link
-            href="/admin"
-            className="bg-white hover:bg-gray-50 text-slate-600 px-3 py-2 rounded-full text-sm font-semibold border border-gray-200 transition"
-          >
-            ⚙️ Admin
-          </Link>
-        </div>
+        </nav>
       </div>
     </header>
   );

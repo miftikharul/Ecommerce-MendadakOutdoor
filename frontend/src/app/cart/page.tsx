@@ -1,211 +1,129 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
 import Image from 'next/image';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { useCart, getCartKey } from '@/context/CartContext';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import {
-  ShoppingBag,
-  Trash2,
-  ArrowLeft,
-  ShieldCheck,
-  CreditCard,
-} from 'lucide-react';
-
-const subscribeToMount = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
+import { toast } from 'sonner';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import QuantityStepper from '@/components/QuantityStepper';
+import { getCartKey, useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
+import { useMounted } from '@/hooks/useMounted';
+import { formatRupiah, formatWeight } from '@/lib/format';
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, totalPrice, totalItems } = useCart();
-  const router = useRouter();
+  const { totalWishlist } = useWishlist();
+  const mounted = useMounted();
 
-  const isMounted = useSyncExternalStore(
-    subscribeToMount,
-    getClientSnapshot,
-    getServerSnapshot
-  );
-
-  if (!isMounted) {
-    return <main className="min-h-screen bg-white" />;
-  }
+  const totalWeight = cart.reduce((sum, item) => sum + item.weight * item.quantity, 0);
 
   return (
-    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
-      <div>
-        <Navbar />
-        <div className="max-w-7xl mx-auto px-6 md:px-8 py-8 space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="text-2xl font-black text-slate-900">
-              Keranjang Peralatan Lapangan
-            </h1>
-            <Link
-              href="/"
-              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-orange-600 transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Lanjut Belanja</span>
+    <>
+      <Navbar />
+      <main className={`wrap min-h-[56vh] pt-6 lg:pt-9 lg:pb-20 ${mounted && cart.length > 0 ? 'pb-32' : 'pb-14'}`}>
+        <h1 className="page-title">Keranjang</h1>
+
+        {mounted && cart.length === 0 && (
+          <div className="max-w-[46ch] py-6 text-lg">
+            <p>
+              Keranjangmu masih kosong.
+              {totalWishlist > 0 && ` Ada ${totalWishlist} produk di wishlist yang bisa kamu masukkan.`}
+            </p>
+            <Link href={totalWishlist > 0 ? '/wishlist' : '/'} className="btn mt-4">
+              {totalWishlist > 0 ? 'Buka wishlist' : 'Lihat semua produk'}
             </Link>
           </div>
+        )}
 
-          {cart.length === 0 ? (
-            <div className="bg-white p-8 md:p-12 rounded-3xl border border-gray-200 text-center space-y-4 shadow-sm">
-              <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto text-orange-500 border border-orange-100">
-                <ShoppingBag className="w-8 h-8" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900">
-                Keranjang Belanjamu Masih Kosong
-              </h3>
-              <p className="text-xs text-slate-500">
-                Belum ada perlengkapan outdoor yang kamu masukkan ke keranjang.
-              </p>
-              <Link
-                href="/"
-                className="inline-flex items-center space-x-2 bg-orange-600 text-white px-6 py-3 rounded-xl text-xs font-bold hover:bg-orange-500 transition shadow"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Eksplorasi Katalog Produk</span>
-              </Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
-              <div className="lg:col-span-2 space-y-4">
-                <div className="bg-white rounded-3xl border border-gray-200 p-4 md:p-6 space-y-4 shadow-sm">
-                  <div className="flex justify-between items-center pb-4 border-b border-gray-100 text-xs text-slate-500 font-medium">
-                    <span>Item Perlengkapan ({totalItems})</span>
-                    <span>Subtotal</span>
-                  </div>
-                  <div className="divide-y divide-gray-100">
-                    {cart.map((item) => (
-                      <div
-                        key={getCartKey(item)}
-                        className="py-4 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
-                      >
-                        <div className="flex gap-4 items-center min-w-0">
-                          <div className="w-16 h-16 bg-gray-50 rounded-2xl border border-gray-200 flex items-center justify-center overflow-hidden shrink-0">
-                            {item.image ? (
-                              <Image
-                                src={item.image}
-                                alt={item.name}
-                                width={64}
-                                height={64}
-                                unoptimized
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-[10px] text-slate-400">
-                                Foto
-                              </span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <h4 className="text-xs font-bold text-slate-900">
-                              {item.name}
-                            </h4>
-                            <p className="text-[11px] text-slate-500">
-                              Varian: {item.variant || 'Standard'}
-                            </p>
-                            <p className="text-xs font-bold font-mono text-orange-600">
-                              Rp {item.price?.toLocaleString('id-ID')}
-                            </p>
-                          </div>
+        {mounted && cart.length > 0 && (
+          <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-[minmax(0,1fr)_370px] lg:gap-14">
+            <ul className="border-t border-line">
+              {cart.map((item) => {
+                const key = getCartKey(item);
+                const atLimit = item.stock !== undefined && item.quantity >= item.stock;
+
+                return (
+                  <li key={key} className="grid grid-cols-[88px_minmax(0,1fr)] gap-3.5 border-b border-line py-5 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-5">
+                    <div className="relative aspect-square h-fit overflow-hidden rounded-[5px] bg-photo">
+                      {item.image && <Image src={item.image} alt="" fill unoptimized sizes="120px" className="object-cover" />}
+                    </div>
+                    <div>
+                      <h2 className="leading-snug font-bold sm:text-lg">
+                        <Link href={`/product/${item.id}`} className="hover:underline">
+                          {item.name}
+                        </Link>
+                      </h2>
+                      <p className="text-sm text-ink-soft">
+                        {item.variantId && `${item.variant}, `}
+                        {formatRupiah(item.price)} per unit
+                        {atLimit && `. Stok tinggal ${item.stock}`}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                        <div className="flex items-center gap-4">
+                          <QuantityStepper
+                            label={`Jumlah ${item.name}`}
+                            value={item.quantity}
+                            max={item.stock}
+                            onChange={(quantity) => updateQuantity(key, quantity)}
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Hapus ${item.name}`}
+                            onClick={() => {
+                              removeFromCart(key);
+                              toast(`${item.name} dihapus dari keranjang`);
+                            }}
+                            className="link min-h-11 text-[15px] text-ink-soft"
+                          >
+                            Hapus
+                          </button>
                         </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto sm:space-x-6">
-                          <div className="flex items-center border border-gray-200 rounded-xl px-2.5 py-1 bg-gray-50">
-                            <button
-                              onClick={() =>
-                                updateQuantity(
-                                  getCartKey(item),
-                                  Math.max(1, item.quantity - 1)
-                                )
-                              }
-                              className="px-1.5 font-bold text-xs text-slate-600 hover:text-orange-600 cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="px-2.5 text-xs font-bold font-mono text-slate-900">
-                              {item.quantity}
-                            </span>
-                            <button
-                              onClick={() =>
-                                updateQuantity(
-                                  getCartKey(item),
-                                  item.quantity + 1
-                                )
-                              }
-                              className="px-1.5 font-bold text-xs text-slate-600 hover:text-orange-600 cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-xs font-black font-mono text-slate-900">
-                              Rp{' '}
-                              {(item.price * item.quantity).toLocaleString(
-                                'id-ID'
-                              )}
-                            </p>
-                            <button
-                              onClick={() =>
-                                removeFromCart(getCartKey(item))
-                              }
-                              className="text-[11px] text-red-500 hover:text-red-700 flex items-center gap-1 mt-1 ml-auto cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Hapus</span>
-                            </button>
-                          </div>
-                        </div>
+                        <strong className="tabular-nums">{formatRupiah(item.price * item.quantity)}</strong>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
 
-                <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4 flex items-center space-x-3 text-xs text-orange-800">
-                  <ShieldCheck className="w-5 h-5 text-orange-600 shrink-0" />
-                  <span>
-                    Semua produk dilindungi{' '}
-                    <strong>Garansi Resmi Mendadak Outdoor</strong>.
-                  </span>
+            <aside className="rounded-md bg-lichen p-6 tabular-nums lg:sticky lg:top-[88px]">
+              <h2 className="mb-2 text-xl font-extrabold">Ringkasan</h2>
+              <dl>
+                <div className="flex justify-between py-1.5">
+                  <dt>{totalItems} barang</dt>
+                  <dd>{formatRupiah(totalPrice)}</dd>
                 </div>
-              </div>
-
-              <div className="bg-white p-5 md:p-6 rounded-3xl border border-gray-200 space-y-5 shadow-sm sticky top-24">
-                <h3 className="text-sm font-bold pb-3 border-b border-gray-100 text-slate-900">
-                  Ringkasan Pesanan
-                </h3>
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex justify-between text-slate-500">
-                    <span>Total Barang ({totalItems} item)</span>
-                    <span className="font-mono font-bold text-slate-900">
-                      Rp {totalPrice.toLocaleString('id-ID')}
-                    </span>
-                  </div>
+                <div className="flex justify-between py-1.5">
+                  <dt>Berat kirim</dt>
+                  <dd>{formatWeight(totalWeight)}</dd>
                 </div>
-                <div className="pt-3 border-t border-gray-100 flex justify-between items-baseline gap-2">
-                  <span className="text-xs font-bold text-slate-900">
-                    Total Tagihan
-                  </span>
-                  <span className="text-lg font-black font-mono text-orange-600">
-                    Rp {totalPrice.toLocaleString('id-ID')}
-                  </span>
+                <div className="mt-2 flex justify-between border-t-[1.5px] border-ink pt-3 text-xl font-extrabold">
+                  <dt>Subtotal</dt>
+                  <dd>{formatRupiah(totalPrice)}</dd>
                 </div>
-                <button
-                  onClick={() => router.push('/checkout')}
-                  className="w-full bg-orange-600 text-white py-3.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 hover:bg-orange-500 shadow-md transition cursor-pointer"
-                >
-                  <CreditCard className="w-4 h-4" />
-                  <span>Lanjut ke Halaman Checkout</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+              </dl>
+              <p className="mt-1 text-[15px] text-ink-soft">Ongkir muncul setelah alamat diisi.</p>
+              <Link href="/checkout" className="btn mt-4 hidden w-full lg:inline-flex">
+                Lanjut ke checkout
+              </Link>
+            </aside>
+          </div>
+        )}
+      </main>
       <Footer />
-    </main>
+
+      {mounted && cart.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-white px-4 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+          <p className="flex-1 text-sm leading-tight text-ink-soft">
+            Subtotal
+            <strong className="block text-lg text-ink tabular-nums">{formatRupiah(totalPrice)}</strong>
+          </p>
+          <Link href="/checkout" className="btn">
+            Lanjut ke checkout
+          </Link>
+        </div>
+      )}
+    </>
   );
 }

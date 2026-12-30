@@ -2,41 +2,29 @@ import { formatRupiah } from '@/lib/format';
 
 interface PriceDisplayProps {
   finalPrice: number;
+  // Harga termahal varian; bila berbeda, harga tampil sebagai rentang.
+  maxPrice?: number;
   originalPrice?: number;
-  discountPercent?: number | null;
   size?: 'sm' | 'lg';
 }
 
-// Harga akhir, dengan harga asli dicoret dan badge persen bila produk sedang diskon.
-export default function PriceDisplay({
-  finalPrice,
-  originalPrice,
-  discountPercent,
-  size = 'sm',
-}: PriceDisplayProps) {
-  const hasDiscount = originalPrice !== undefined && originalPrice > finalPrice;
-  const percent = discountPercent ? Math.round(discountPercent) : 0;
+export default function PriceDisplay({ finalPrice, maxPrice, originalPrice, size = 'sm' }: PriceDisplayProps) {
+  const isRange = maxPrice !== undefined && maxPrice > finalPrice;
+  const hasDiscount = !isRange && originalPrice !== undefined && originalPrice > finalPrice;
+  const large = size === 'lg';
 
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span
-        className={`font-mono font-black text-orange-600 ${size === 'lg' ? 'text-2xl' : 'text-sm'}`}
-      >
+    <p className="flex flex-wrap items-baseline gap-x-2.5 tabular-nums">
+      <span className={`font-extrabold ${large ? 'text-3xl' : isRange ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'}`}>
         {formatRupiah(finalPrice)}
+        {isRange && ` sampai ${formatRupiah(maxPrice)}`}
       </span>
-
       {hasDiscount && (
-        <>
-          <span className={`font-mono text-slate-400 line-through ${size === 'lg' ? 'text-sm' : 'text-[11px]'}`}>
-            {formatRupiah(originalPrice)}
-          </span>
-          {percent > 0 && (
-            <span className="rounded-md bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-              -{percent}%
-            </span>
-          )}
-        </>
+        <s className={`text-ink-soft ${large ? 'text-lg' : 'text-sm'}`}>
+          <span className="sr-only">harga awal </span>
+          {formatRupiah(originalPrice)}
+        </s>
       )}
-    </div>
+    </p>
   );
 }

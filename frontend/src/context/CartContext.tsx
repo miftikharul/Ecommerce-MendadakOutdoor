@@ -11,6 +11,7 @@ export interface CartProductInput {
   variantId?: string;
   weight?: number;
   image?: string;
+  stock?: number;
 }
 
 export interface CartItem {
@@ -22,6 +23,8 @@ export interface CartItem {
   variantId?: string;
   weight: number;
   image: string;
+  // Stok saat dimasukkan, untuk membatasi jumlah; server tetap mengecek ulang saat checkout.
+  stock?: number;
 }
 
 // Identitas satu baris keranjang: produk yang sama dengan varian berbeda adalah baris berbeda.
@@ -75,10 +78,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const updated = [...prev];
         updated[existingIndex] = {
           ...updated[existingIndex],
-          quantity: updated[existingIndex].quantity + resolvedQty,
+          quantity: Math.min(
+            updated[existingIndex].quantity + resolvedQty,
+            product.stock ?? Infinity,
+          ),
           // Harga terbaru dipakai bila diskon berubah sejak item pertama dimasukkan.
           price: resolvedPrice,
           weight: resolvedWeight,
+          stock: product.stock,
         };
         return updated;
       }
@@ -94,6 +101,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           variantId: product.variantId,
           weight: resolvedWeight,
           image: product.image || '',
+          stock: product.stock,
         },
       ];
     });
@@ -115,6 +123,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         variantId: product.variantId,
         weight: resolvedWeight,
         image: product.image || '',
+          stock: product.stock,
       },
     ]);
   };

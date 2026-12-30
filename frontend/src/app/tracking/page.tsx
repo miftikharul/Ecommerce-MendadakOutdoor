@@ -1,12 +1,32 @@
 
 'use client';
 
-import React, { useState } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Clock, ArrowLeft, Search } from 'lucide-react';
+import CopyButton from '@/components/CopyButton';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import PaymentInstructions from '@/components/PaymentInstructions';
+import { useSiteSettings } from '@/context/SiteSettingsContext';
+import { formatRupiah } from '@/lib/format';
+import { buildWhatsAppUrl, FALLBACK_WHATSAPP_NUMBER } from '@/lib/whatsapp';
 import { fetchApi } from '@/utils/api';
+
+const COURIERS = [
+  { id: 'jne', name: 'JNE Express' },
+  { id: 'jnt', name: 'J&T Express' },
+  { id: 'sicepat', name: 'SiCepat' },
+  { id: 'sentral', name: 'Sentral Cargo' },
+  { id: 'jnt_cargo', name: 'J&T Cargo' },
+];
+
+const STEPS = [
+  { status: 'PENDING', label: 'Menunggu pembayaran' },
+  { status: 'PAID', label: 'Pembayaran diterima' },
+  { status: 'PROCESSING', label: 'Dikemas' },
+  { status: 'SHIPPED', label: 'Dikirim' },
+  { status: 'COMPLETED', label: 'Selesai' },
+];
 
 const normalizePhoneInput = (raw: string) => {
   let cleaned = raw.replace(/[\s\-()]/g, '').trim();
@@ -35,6 +55,7 @@ interface LocalOrder {
   status: string;
   trackingNumber?: string | null;
   totalPrice?: number;
+  shippingCost?: number;
   items?: LocalOrderItem[];
 }
 
@@ -62,8 +83,48 @@ interface LocalOrderResponse {
   data?: LocalOrder[];
 }
 
+function OrderSteps({ current }: { current: number }) {
+  return (
+    <ol className="mt-6 grid lg:grid-cols-5">
+      {STEPS.map(({ status, label }, index) => {
+        const done = index < current;
+        const active = index === current;
+        const last = index === STEPS.length - 1;
+        return (
+          <li
+            key={status}
+            aria-current={active ? 'step' : undefined}
+            className={`relative pb-5 pl-8 leading-snug last:pb-0 lg:pt-7 lg:pr-2.5 lg:pb-0 lg:pl-0 ${
+              active ? 'font-bold' : done ? '' : 'text-ink-soft'
+            }`}
+          >
+            {!last && (
+              <span
+                aria-hidden
+                className={`absolute top-2.5 -bottom-1 left-[7px] w-1 lg:top-[7px] lg:right-0 lg:bottom-auto lg:left-0 lg:h-1 lg:w-auto ${
+                  done ? 'bg-pine' : 'bg-line'
+                }`}
+              />
+            )}
+            <span
+              aria-hidden
+              className={`absolute top-0.5 left-0 h-[18px] w-[18px] rounded-full border-4 lg:top-0 ${
+                active ? 'border-brand bg-white ring-4 ring-[#fbd9c8]' : done ? 'border-pine bg-pine' : 'border-line bg-white'
+              }`}
+            />
+            {label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export default function TrackingPage() {
+  const { settings } = useSiteSettings();
+  const resultRef = useRef<HTMLElement>(null);
   const [orderCode, setOrderCode] = useState('');
+  const [waybill, setWaybill] = useState('');
   const [phone, setPhone] = useState('');
   const [searchType, setSearchType] = useState<'live' | 'local'>('local');
   const [selectedCourier, setSelectedCourier] = useState('jne');
@@ -73,14 +134,18 @@ export default function TrackingPage() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const courierList = [
-    { id: 'jne', name: 'JNE Express' },
-    { id: 'jnt', name: 'J&T Express' },
-    { id: 'sentral', name: 'Sentral Cargo' },
-    { id: 'jnt_cargo', name: 'J&T Cargo' },
-  ];
+  useEffect(() => {
+    if (localOrder || trackingData) resultRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [localOrder, trackingData]);
 
-  const handleTracking = async (e: React.FormEvent) => {
+  const switchType = (type: 'live' | 'local') => {
+    setSearchType(type);
+    setErrorMessage('');
+    setTrackingData(null);
+    setLocalOrder(null);
+  };
+
+  const handleTracking = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setErrorMessage('');
@@ -89,14 +154,14 @@ export default function TrackingPage() {
 
     try {
       if (searchType === 'live') {
-        if (!orderCode.trim()) {
-          setErrorMessage('Masukkan nomor resi (AWB) terlebih dahulu.');
+        if (!waybill.trim()) {
+          setErrorMessage('Isi nomor resinya dulu.');
           setLoading(false);
           return;
         }
 
         const res = await fetchApi(
-          `/api/track-resi?courier=${selectedCourier}&awb=${encodeURIComponent(orderCode.trim())}`
+          `/api/track-resi?courier=${selectedCourier}&awb=${encodeURIComponent(waybill.trim())}`
         );
 
         const result = (await res.json()) as TrackingResponse &
@@ -106,8 +171,7 @@ export default function TrackingPage() {
           setTrackingData(result);
         } else {
           setErrorMessage(
-            result.message ||
-              'Resi tidak ditemukan atau ekspedisi tidak sesuai.'
+            'Resi tidak ditemukan. Pastikan kurirnya benar. Resi baru biasanya terbaca setelah paket dipindai kurir.'
           );
         }
       } else {
@@ -115,14 +179,14 @@ export default function TrackingPage() {
 
         if (!orderCode.trim() || !normalizedPhone) {
           setErrorMessage(
-            'Kode Pesanan dan Nomor WhatsApp wajib diisi lengkap.'
+            'Isi kode pesanan dan nomor WhatsApp yang dipakai waktu memesan.'
           );
           setLoading(false);
           return;
         }
 
         const res = await fetchApi(
-          `/api/orders/track-local?query=${encodeURIComponent(orderCode.trim())}&phone=${encodeURIComponent(normalizedPhone)}`
+          `/api/orders/track-local?query=${encodeURIComponent(orderCode.trim().toUpperCase())}&phone=${encodeURIComponent(normalizedPhone)}`
         );
 
         const result = (await res.json()) as
@@ -143,329 +207,245 @@ export default function TrackingPage() {
             setLocalOrder(orders[0]);
           } else {
             setErrorMessage(
-              'Pesanan tidak ditemukan atau kombinasi kode & nomor WA salah.'
+              'Pesanan tidak ditemukan. Kode dan nomor WhatsApp harus sama dengan waktu memesan.'
             );
           }
         } else {
           const apiError = result as ApiErrorResponse;
 
           setErrorMessage(
-            apiError.error ||
-              'Pesanan tidak ditemukan atau kombinasi data salah.'
+            apiError.error || 'Pesanan belum bisa dicek. Coba lagi sebentar lagi.'
           );
         }
       }
     } catch (err) {
       console.error(err);
-      setErrorMessage('Terjadi kesalahan koneksi ke backend server.');
+      setErrorMessage('Tidak bisa terhubung ke toko. Periksa internetmu, lalu coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
+  const stepIndex = localOrder ? STEPS.findIndex(({ status }) => status === localOrder.status) : -1;
+  const cancelled = localOrder?.status === 'CANCELLED';
+  // API mengirim "-" bila admin belum mengisi resi.
+  const hasWaybill = Boolean(localOrder?.trackingNumber && localOrder.trackingNumber !== '-');
+  const orderWhatsAppUrl = buildWhatsAppUrl(
+    settings?.whatsappNumber ?? FALLBACK_WHATSAPP_NUMBER,
+    `Halo Mendadak Outdoor, saya mau tanya pesanan ${localOrder?.orderCode ?? ''}.`,
+  );
+  const formClass = 'mt-5 grid max-w-[820px] items-end gap-3.5 lg:grid-cols-[1fr_1fr_auto]';
+
   return (
-    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
-      <div>
-        <Navbar />
+    <>
+      <Navbar />
+      <main className="wrap min-h-[60vh] pt-6 pb-14 lg:pt-9 lg:pb-20">
+        <h1 className="page-title">Cek pesanan</h1>
+        <p className="mt-2 max-w-[58ch] text-ink-soft">
+          Kode pesanan muncul setelah checkout. Pakai nomor WhatsApp yang kamu isi waktu memesan.
+        </p>
 
-        <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-          <div className="text-xs text-slate-500 flex items-center space-x-2">
-            <Link href="/" className="hover:text-orange-600 transition">
-              Katalog
-            </Link>
-            <span>/</span>
-            <span className="font-bold text-slate-700">
-              Lacak Status Pesanan
-            </span>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900">
-                Lacak Pengiriman & Pesanan
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Cek status pesanan lokal atau lacak resi (AWB) ekspedisi
-                real-time.
-              </p>
-            </div>
-
-            <Link
-              href="/"
-              className="inline-flex items-center space-x-1.5 text-xs font-semibold text-slate-500 hover:text-orange-600 transition shrink-0"
+        <div className="mt-5 flex gap-1 border-b border-line">
+          {(
+            [
+              ['local', 'Kode pesanan'],
+              ['live', 'Nomor resi'],
+            ] as const
+          ).map(([type, label]) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={searchType === type}
+              onClick={() => switchType(type)}
+              className={`-mb-px min-h-[46px] flex-1 cursor-pointer border-b-[3px] px-4 pt-0.5 font-bold lg:flex-none ${
+                searchType === type ? 'border-brand' : 'border-transparent text-ink-soft hover:text-ink'
+              }`}
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Kembali Belanja</span>
-            </Link>
-          </div>
-
-          <div className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4">
-            <div className="flex gap-2 border-b border-gray-200 pb-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchType('local');
-                  setOrderCode('');
-                  setPhone('');
-                  setErrorMessage('');
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  searchType === 'local'
-                    ? 'bg-orange-600 text-white'
-                    : 'bg-gray-50 text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Cari Pesanan Lokal (Kode + No. WA)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchType('live');
-                  setOrderCode('');
-                  setPhone('');
-                  setErrorMessage('');
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  searchType === 'live'
-                    ? 'bg-orange-600 text-white'
-                    : 'bg-gray-50 text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Lacak Resi Kurir (AWB Live)
-              </button>
-            </div>
-
-            <form onSubmit={handleTracking} className="space-y-4">
-              {searchType === 'live' && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-600 block">
-                    Pilih Ekspedisi
-                  </label>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {courierList.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setSelectedCourier(c.id)}
-                        className={`py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                          selectedCourier === c.id
-                            ? 'bg-orange-600 text-white border-orange-500 shadow-sm'
-                            : 'bg-gray-50 text-slate-600 border-gray-300 hover:bg-gray-100'
-                        }`}
-                      >
-                        {c.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {searchType === 'local' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-600 block">
-                      Kode Pesanan
-                    </label>
-
-                    <input
-                      type="text"
-                      placeholder="Contoh: MO-260330-0001"
-                      value={orderCode}
-                      onChange={(e) => setOrderCode(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-600 block">
-                      Nomor WhatsApp
-                    </label>
-
-                    <input
-                      type="text"
-                      placeholder="Contoh: 08123456789"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-600 block">
-                    Nomor Resi (AWB)
-                  </label>
-
-                  <input
-                    type="text"
-                    placeholder="Masukkan nomor AWB kurir..."
-                    value={orderCode}
-                    onChange={(e) => setOrderCode(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-300 rounded-xl px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-slate-900 placeholder-slate-500"
-                  />
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-orange-600 text-white py-3 rounded-xl text-xs font-bold hover:bg-orange-500 transition flex items-center justify-center space-x-1.5 cursor-pointer disabled:opacity-50 shadow-md"
-              >
-                <Search className="w-4 h-4" />
-                <span>
-                  {loading ? 'Mencari...' : 'Cari Data Pesanan'}
-                </span>
-              </button>
-            </form>
-          </div>
-
-          {errorMessage && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-2xl text-xs font-medium text-center">
-              {errorMessage}
-            </div>
-          )}
-
-          {localOrder && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-bold text-slate-900">
-                Hasil Pencarian Pesanan
-              </h3>
-
-              <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-4 shadow-sm">
-                <div className="flex justify-between items-center pb-3 border-b border-gray-200 text-xs">
-                  <div>
-                    <span className="text-orange-600 font-mono font-bold text-sm">
-                      {localOrder.orderCode}
-                    </span>
-
-                    <p className="text-slate-500 text-[11px]">
-                      Dibuat:{' '}
-                      {new Date(localOrder.createdAt).toLocaleString('id-ID')}
-                    </p>
-                  </div>
-
-                  <span className="px-3 py-1 bg-orange-50 text-orange-600 border border-orange-200 rounded-xl font-bold uppercase">
-                    Status: {localOrder.status}
-                  </span>
-                </div>
-
-                <div className="bg-gray-50 p-4 rounded-2xl text-xs space-y-2">
-                  <p className="text-slate-500">
-                    No. Resi Kurir (AWB):{' '}
-                    <strong className="text-emerald-600 font-mono">
-                      {localOrder.trackingNumber || 'Belum diinput admin'}
-                    </strong>
-                  </p>
-
-                  <p className="text-slate-500">
-                    Total Tagihan:{' '}
-                    <strong className="text-orange-600 font-mono">
-                      Rp {localOrder.totalPrice?.toLocaleString('id-ID')}
-                    </strong>
-                  </p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 mb-2">
-                    Item Belanja:
-                  </h4>
-
-                  <div className="space-y-2">
-                    {localOrder.items?.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="flex justify-between items-center text-xs bg-gray-50/60 px-3 py-2 rounded-xl border border-gray-200"
-                      >
-                        <span className="text-slate-700">
-                          {item.productName}{' '}
-                          <span className="text-slate-500">
-                            ({item.variant})
-                          </span>{' '}
-                          x{item.quantity}
-                        </span>
-
-                        <span className="font-mono text-orange-600">
-                          Rp{' '}
-                          {(item.price * item.quantity).toLocaleString('id-ID')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {trackingData && (
-            <div className="bg-white rounded-3xl border border-gray-200 p-6 space-y-6 shadow-sm">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-4 border-b border-gray-200 gap-3">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="text-xs font-bold bg-orange-50 text-orange-600 px-2.5 py-1 rounded-lg uppercase border border-orange-200">
-                      {trackingData.summary?.courier}
-                    </span>
-
-                    <span className="text-xs font-mono font-bold text-slate-700">
-                      AWB: {trackingData.summary?.waybill}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-bold">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Status: {trackingData.summary?.status}</span>
-                </div>
-              </div>
-
-              <div className="space-y-4 pt-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                  Riwayat Perjalanan Kurir
-                </h4>
-
-                <div className="border-l-2 border-emerald-500 ml-3 pl-6 space-y-6 text-xs relative">
-                  {trackingData.history?.map((item, idx) => (
-                    <div key={idx} className="relative">
-                      <span
-                        className={`absolute -left-[31px] top-0 w-4 h-4 rounded-full border-4 border-gray-200 ${
-                          idx === 0
-                            ? 'bg-emerald-500 shadow-sm'
-                            : 'bg-slate-600'
-                        }`}
-                      />
-
-                      <div className="space-y-0.5">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded text-slate-500 bg-gray-50">
-                          {item.date}
-                        </span>
-
-                        <p
-                          className={`font-semibold mt-1 ${
-                            idx === 0
-                              ? 'text-slate-900 font-bold'
-                              : 'text-slate-600'
-                          }`}
-                        >
-                          {item.desc}
-                        </p>
-
-                        {item.location && (
-                          <p className="text-[10px] text-slate-500">
-                            Lokasi: {item.location}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+              {label}
+            </button>
+          ))}
         </div>
-      </div>
 
+        <form onSubmit={handleTracking} noValidate className={formClass}>
+          {searchType === 'local' ? (
+            <>
+              <label className="font-bold">
+                Kode pesanan
+                <input
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  placeholder="MO-261230-0001"
+                  value={orderCode}
+                  onChange={(e) => setOrderCode(e.target.value)}
+                  className="field"
+                />
+              </label>
+              <label className="font-bold">
+                Nomor WhatsApp
+                <input
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="0812 3456 789"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="field"
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="font-bold">
+                Kurir
+                <select value={selectedCourier} onChange={(e) => setSelectedCourier(e.target.value)} className="field cursor-pointer">
+                  {COURIERS.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="font-bold">
+                Nomor resi
+                <input
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Nomor dari kurir"
+                  value={waybill}
+                  onChange={(e) => setWaybill(e.target.value)}
+                  className="field"
+                />
+              </label>
+            </>
+          )}
+          <button type="submit" disabled={loading} className="btn min-h-[50px]">
+            {loading ? 'Mencari...' : searchType === 'local' ? 'Cek pesanan' : 'Lacak paket'}
+          </button>
+        </form>
+
+        {errorMessage && (
+          <p role="alert" className="mt-5 max-w-[820px] border-l-4 border-brand-deep bg-[#fdeee6] px-4 py-3">
+            {errorMessage}
+          </p>
+        )}
+
+        {localOrder && (
+          <section ref={resultRef} className="scroll-mt-[120px] pt-8 lg:scroll-mt-[70px]">
+            <h2 className="text-2xl font-extrabold tracking-tight lg:text-3xl">
+              {cancelled ? 'Dibatalkan' : (STEPS[stepIndex]?.label ?? localOrder.status)}
+            </h2>
+            <p className="mt-1 text-ink-soft tabular-nums">
+              {localOrder.orderCode}, dibuat{' '}
+              {new Date(localOrder.createdAt).toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}
+            </p>
+
+            {stepIndex >= 0 && <OrderSteps current={stepIndex} />}
+
+            <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-2 lg:gap-14">
+              {localOrder.status === 'PENDING' ? (
+                <PaymentInstructions total={localOrder.totalPrice ?? 0} whatsappUrl={orderWhatsAppUrl} />
+              ) : (
+                <section className="rounded-md bg-lichen p-5 sm:p-6">
+                  {cancelled ? (
+                    <>
+                      <h3 className="mb-1.5 text-xl font-extrabold">Pesanan ini dibatalkan</h3>
+                      <p>Kalau kamu merasa tidak membatalkan, atau sudah telanjur transfer, hubungi toko.</p>
+                    </>
+                  ) : hasWaybill ? (
+                    <>
+                      <h3 className="text-xl font-extrabold">Nomor resi</h3>
+                      <p className="text-[27px] leading-tight font-extrabold break-all tabular-nums">{localOrder.trackingNumber}</p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="mb-1.5 text-xl font-extrabold">Resi belum ada</h3>
+                      <p>Nomor resi muncul di sini setelah barang diserahkan ke kurir.</p>
+                    </>
+                  )}
+                  <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                    {hasWaybill && !cancelled ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setWaybill(localOrder.trackingNumber ?? '');
+                            switchType('live');
+                          }}
+                          className="btn"
+                        >
+                          Lacak paket ini
+                        </button>
+                        <CopyButton value={localOrder.trackingNumber ?? ''}>Salin resi</CopyButton>
+                      </>
+                    ) : (
+                      <a href={orderWhatsAppUrl} target="_blank" rel="noopener noreferrer" className="btn">
+                        Tanya di WhatsApp
+                      </a>
+                    )}
+                    {cancelled && (
+                      <Link href="/" className="btn btn-line">
+                        Belanja lagi
+                      </Link>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              <section>
+                <h3 className="mb-1 text-xl font-extrabold">Isi pesanan</h3>
+                <ul className="tabular-nums">
+                  {localOrder.items?.map((item, idx) => (
+                    <li key={idx} className="flex justify-between gap-4 border-b border-line py-2.5">
+                      <span>
+                        <strong>{item.productName}</strong>
+                        <span className="block text-sm text-ink-soft">
+                          {item.variant && item.variant !== 'Standard' && `${item.variant}, `}
+                          {item.quantity} unit
+                        </span>
+                      </span>
+                      <span className="shrink-0">{formatRupiah(item.price * item.quantity)}</span>
+                    </li>
+                  ))}
+                  {localOrder.shippingCost !== undefined && (
+                    <li className="flex justify-between border-b border-line py-2.5">
+                      <span>Ongkir</span>
+                      <span>{formatRupiah(localOrder.shippingCost)}</span>
+                    </li>
+                  )}
+                  <li className="flex justify-between py-2.5 text-lg font-extrabold">
+                    <span>Total</span>
+                    <span>{formatRupiah(localOrder.totalPrice ?? 0)}</span>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </section>
+        )}
+
+        {trackingData && (
+          <section ref={resultRef} className="scroll-mt-[120px] pt-8 lg:scroll-mt-[70px]">
+            <h2 className="text-2xl font-extrabold tracking-tight lg:text-3xl">
+              {trackingData.summary?.status || 'Riwayat paket'}
+            </h2>
+            <p className="mt-1 text-ink-soft tabular-nums">
+              {trackingData.summary?.courier}, resi {trackingData.summary?.waybill || waybill}
+            </p>
+            <ol className="mt-6 max-w-[640px]">
+              {trackingData.history?.map((item, idx) => (
+                <li key={idx} className="relative ml-2 border-l-[3px] border-line pb-5 pl-7 last:border-transparent last:pb-0">
+                  <span
+                    aria-hidden
+                    className={`absolute top-1 -left-[10px] h-[17px] w-[17px] rounded-full ${idx === 0 ? 'bg-brand' : 'bg-line'}`}
+                  />
+                  <p className={idx === 0 ? 'font-extrabold' : 'font-semibold'}>{item.desc}</p>
+                  <p className="text-[15px] text-ink-soft">{[item.date, item.location].filter(Boolean).join(', ')}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

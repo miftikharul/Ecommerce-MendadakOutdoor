@@ -1,8 +1,16 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
 import CatalogContainer from "@/components/CatalogContainer";
+import Footer from "@/components/Footer";
+import HomeHero from "@/components/HomeHero";
+import Navbar from "@/components/Navbar";
 import { fetchApi } from "@/utils/api";
+
+const HOW_TO_BUY = [
+  { title: "Isi alamat", text: "Pilih produk, isi alamat, lalu pilih kurir. Ongkir langsung terlihat." },
+  { title: "Transfer ke BCA", text: "Kamu dapat kode pesanan dan nomor rekening toko." },
+  { title: "Kirim bukti lewat WhatsApp", text: "Setelah dicek, barang dikirim. Resinya bisa dilihat di Cek pesanan." },
+];
 
 async function getProducts() {
   try {
@@ -24,74 +32,30 @@ async function CatalogWrapper() {
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-white text-slate-800 flex flex-col justify-between">
-      <div className="max-w-7xl mx-auto px-6 py-6 w-full">
-        <Suspense
-          fallback={
-            <div className="text-center py-20 text-gray-400">
-              Memuat katalog perlengkapan...
-            </div>
-          }
-        >
+    <>
+      <Navbar live />
+      <main>
+        <HomeHero />
+
+        <Suspense fallback={<p className="wrap min-h-[60vh] py-16 text-ink-soft">Memuat produk...</p>}>
           <CatalogWrapper />
         </Suspense>
-      </div>
 
-      <footer className="bg-[#14243A] text-gray-300 py-10 px-6 mt-16 border-t border-[#263A52] text-sm">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
-          <div>
-            <div className="bg-white px-4 py-2 rounded-xl inline-block mb-3 border border-gray-100">
-              <img
-                src="logo.jpeg"
-                alt="Mendadak Outdoor"
-                className="h-9 w-auto object-contain"
-              />
-            </div>
-            <p className="text-xs text-gray-400">
-              Solusi praktis perlengkapan mendaki, kemping, dan petualangan
-              outdoor dengan kualitas peralatan terjamin standar ekspedisi.
-            </p>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-              NAVIGASI
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li><Link href="/" className="hover:text-orange-400 transition">Katalog Utama</Link></li>
-              <li><Link href="/cart" className="hover:text-orange-400 transition">Keranjang Belanja</Link></li>
-              <li><Link href="/tracking" className="hover:text-orange-400 transition">Cek Resi Pesanan</Link></li>
-              <li><Link href="/wishlist" className="hover:text-orange-400 transition">Wishlist Favorit</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-              KATEGORI PERALATAN
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>Tenda & Shelter</li>
-              <li>Meja & Kursi Lipat</li>
-              <li>Kompor & Portable</li>
-              <li>Lampu & Lentera</li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-white font-semibold mb-3 text-xs uppercase tracking-wider">
-              HUBUNGI KAMI
-            </h4>
-            <ul className="space-y-2 text-xs text-gray-300">
-              <li>
-                📍 Jl. Villa Japos Blok H7 No 31, RT.001/RW.015, Paninggilan,
-                Kec. Ciledug, Kota Tangerang Selatan, Banten 15144
+        <section className="wrap pb-12 lg:pb-16">
+          <h2 className="text-2xl font-extrabold tracking-tight lg:text-3xl">Cara belinya</h2>
+          <ol className="mt-6 grid gap-5 lg:grid-cols-3 lg:gap-8">
+            {HOW_TO_BUY.map(({ title, text }, index) => (
+              <li key={title} className="border-t-[3px] border-ink pt-3.5">
+                <h3 className="text-lg font-bold">
+                  {index + 1}. {title}
+                </h3>
+                <p className="text-ink-soft">{text}</p>
               </li>
-              <li>📞 +62 812-2553-0033</li>
-              <li>✉️ mendadakoutdoorofficial@gmail.com</li>
-            </ul>
-          </div>
-        </div>
-      </footer>
-    </main>
+            ))}
+          </ol>
+        </section>
+      </main>
+      <Footer />
+    </>
   );
 }
